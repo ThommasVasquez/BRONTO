@@ -1,282 +1,317 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-export interface ActiveProject {
-  id: string;
-  name: string;
-  location: string;
-  municipality: string;
-  startDate: string;
-  residentEngineer: string;
-  status: "activo" | "por_iniciar" | "finalizado";
+export type BrontoUserRole = "worker" | "company" | "partner" | "instructor" | "admin";
+
+export interface VerificationStates {
+  verif1Registered: boolean;
+  verif2Identity: boolean;
+  verif3TheoryCompleted: boolean;
+  verif4PracticeLogged: boolean;
+  verif5PracticalPassed: boolean;
+  verif6ExternalCert: boolean;
 }
 
-export interface RentedItem {
-  id: string;
-  name: string;
-  sku: string;
-  category: string;
-  projectName: string;
-  horometerHours: number;
-  startDate: string;
-  nextMaintenance: string;
-  status: "operativo" | "en_mantenimiento" | "programado";
+export interface PrivacyConsentsState {
+  consentDataTreatment: boolean;
+  consentPublicDirectory: boolean;
+  consentPublicPhoto: boolean;
+  consentShareContact: boolean;
+  consentPublicPassport: boolean;
+  policyVersion: string;
+  acceptedAt?: string;
+  updatedAt?: string;
 }
 
-export interface TechnicalDocument {
-  id: string;
-  title: string;
-  type: "Acta de Entrega" | "Certificado Alturas Res. 4272" | "Certificado Dosificación NSR-10" | "Remisión Cama Baja";
-  date: string;
-  skuRef: string;
+export interface OperatorProfileSummary {
+  publicCode: string;
+  occupationalCategory: string;
+  headline: string | null;
+  yearsExperience: number;
+  specialties: string[];
+  operatedEquipment: string[];
+  availabilityStatus: "disponible" | "empleado_abierto" | "no_disponible";
+  contractModality: string;
+  verificationStates: VerificationStates;
+  updatedAt?: string;
 }
 
-export interface ClientUser {
+export interface AuthenticatedAccount {
   id: string;
-  companyName: string;
-  nit: string;
-  contactName: string;
   email: string;
-  phone: string;
+  role: BrontoUserRole;
+  fullName: string;
+  companyName: string | null;
+  nitOrDocType: string;
+  documentMasked: string | null;
+  hasPhone: boolean;
   city: string;
-  activeProjects: ActiveProject[];
-  rentedEquipment: RentedItem[];
-  documents: TechnicalDocument[];
+  department: string;
+  avatarUrl: string | null;
+  createdAt: string;
 }
 
-export const DEMO_CLIENTS: ClientUser[] = [
-  {
-    id: "cli-bolivar",
-    companyName: "Constructora Bolívar S.A.S.",
-    nit: "860.051.240-1",
-    contactName: "Ing. Carlos Méndez",
-    email: "carlos.mendez@constructorabolivar.com",
-    phone: "+57 310 445 8899",
-    city: "Bogotá D.C.",
-    activeProjects: [
-      {
-        id: "prj-01",
-        name: "Proyecto Residencial Sabana Park",
-        location: "Km 4 Vía Cota - Chía",
-        municipality: "Cota / Chía",
-        startDate: "15 de Enero de 2026",
-        residentEngineer: "Ing. Carlos Méndez",
-        status: "activo",
-      },
-      {
-        id: "prj-02",
-        name: "Frente Industrial Corredor Siberia",
-        location: "Parque Industrial Los Robles, Calle 80",
-        municipality: "Siberia / Tenjo",
-        startDate: "02 de Marzo de 2026",
-        residentEngineer: "Ing. Valentina Rojas",
-        status: "activo",
-      },
-    ],
-    rentedEquipment: [
-      {
-        id: "rent-01",
-        name: "Retroexcavadora Sobre Orugas 20T",
-        sku: "BRT-MAQ-001",
-        category: "Maquinaria Pesada",
-        projectName: "Proyecto Residencial Sabana Park",
-        horometerHours: 428,
-        startDate: "15/01/2026",
-        nextMaintenance: "500 Horas (Preventivo en campo)",
-        status: "operativo",
-      },
-      {
-        id: "rent-02",
-        name: "Sistema de Encofrado Metálico Steel-Ply",
-        sku: "BRT-FOR-001",
-        category: "Formaletas y Encofrados",
-        projectName: "Proyecto Residencial Sabana Park",
-        horometerHours: 0,
-        startDate: "20/01/2026",
-        nextMaintenance: "Revisión de aplomes quincenal",
-        status: "operativo",
-      },
-      {
-        id: "rent-03",
-        name: "Generador Diésel Insonorizado 100 kVA",
-        sku: "BRT-MAQ-004",
-        category: "Equipos Eléctricos",
-        projectName: "Frente Industrial Corredor Siberia",
-        horometerHours: 312,
-        startDate: "02/03/2026",
-        nextMaintenance: "400 Horas (Cambio de filtros)",
-        status: "operativo",
-      },
-    ],
-    documents: [
-      {
-        id: "doc-01",
-        title: "Acta de Entrega e Inspección Digital 40 Puntos - BRT-MAQ-001",
-        type: "Acta de Entrega",
-        date: "15/01/2026",
-        skuRef: "BRT-MAQ-001",
-      },
-      {
-        id: "doc-02",
-        title: "Certificado de Conformidad Andamios Multidireccionales Res. 4272",
-        type: "Certificado Alturas Res. 4272",
-        date: "20/01/2026",
-        skuRef: "BRT-FOR-002",
-      },
-      {
-        id: "doc-03",
-        title: "Certificado de Dosificación Concreto 4000 PSI NTC 3318 / NSR-10",
-        type: "Certificado Dosificación NSR-10",
-        date: "10/02/2026",
-        skuRef: "BRT-CON-001",
-      },
-      {
-        id: "doc-04",
-        title: "Remisión y Planilla de Transporte Cama Baja Calle 80",
-        type: "Remisión Cama Baja",
-        date: "02/03/2026",
-        skuRef: "BRT-MAQ-004",
-      },
-    ],
-  },
-];
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  fullName: string;
+  role: "worker" | "company" | "partner" | "instructor";
+  companyName?: string;
+  nitOrDocType?: string;
+  documentNumber?: string;
+  phone?: string;
+  city?: string;
+  department?: string;
+  occupationalCategory?: string;
+  consentDataTreatment: boolean;
+  consentPublicDirectory?: boolean;
+  consentPublicPhoto?: boolean;
+  consentShareContact?: boolean;
+  consentPublicPassport?: boolean;
+}
 
 interface ClientAuthContextType {
-  user: ClientUser | null;
+  account: AuthenticatedAccount | null;
+  /** Alias retrocompatible para cabeceras y vistas existentes */
+  user: {
+    id: string;
+    role: BrontoUserRole;
+    fullName: string;
+    companyName: string;
+    email: string;
+    city: string;
+    department: string;
+    documentMasked: string | null;
+  } | null;
+  consents: PrivacyConsentsState | null;
+  operatorProfile: OperatorProfileSummary | null;
   isLoggedIn: boolean;
-  login: (emailOrNit: string, pass: string) => Promise<{ success: boolean; error?: string }>;
-  loginWithDemo: (demoId: string) => void;
-  register: (data: Partial<ClientUser>) => Promise<{ success: boolean }>;
-  logout: () => void;
+  isLoadingSession: boolean;
+  login: (
+    email: string,
+    password: string
+  ) => Promise<{ success: boolean; role?: BrontoUserRole; error?: string }>;
+  register: (
+    data: RegisterPayload
+  ) => Promise<{ success: boolean; role?: BrontoUserRole; error?: string }>;
+  logout: () => Promise<void>;
+  refreshSession: () => Promise<void>;
+  updateConsents: (
+    patch: Partial<
+      Pick<
+        PrivacyConsentsState,
+        | "consentPublicDirectory"
+        | "consentPublicPhoto"
+        | "consentShareContact"
+        | "consentPublicPassport"
+      >
+    >
+  ) => Promise<{ success: boolean; error?: string }>;
+  authFetch: (input: string, init?: RequestInit) => Promise<Response>;
 }
+
+const TOKEN_STORAGE_KEY = "bronto_session_jwt_v1";
 
 const ClientAuthContext = createContext<ClientAuthContextType | undefined>(undefined);
 
 export const ClientAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<ClientUser | null>(null);
+  const [account, setAccount] = useState<AuthenticatedAccount | null>(null);
+  const [consents, setConsents] = useState<PrivacyConsentsState | null>(null);
+  const [operatorProfile, setOperatorProfile] = useState<OperatorProfileSummary | null>(null);
+  const [isLoadingSession, setIsLoadingSession] = useState(true);
 
-  useEffect(() => {
+  const getStoredToken = (): string | null => {
     try {
-      const stored = localStorage.getItem("bronto-client-user");
-      if (stored) {
-        setUser(JSON.parse(stored));
-      }
-    } catch {}
-  }, []);
-
-  const login = async (emailOrNit: string, _pass: string) => {
-    // Si coincide con el NIT o email de Bolívar
-    const found = DEMO_CLIENTS.find(
-      (c) =>
-        c.email.toLowerCase() === emailOrNit.toLowerCase().trim() ||
-        c.nit.replace(/[^0-9]/g, "") === emailOrNit.replace(/[^0-9]/g, "")
-    );
-
-    if (found) {
-      setUser(found);
-      try {
-        localStorage.setItem("bronto-client-user", JSON.stringify(found));
-      } catch {}
-      return { success: true };
+      return localStorage.getItem(TOKEN_STORAGE_KEY);
+    } catch {
+      return null;
     }
-
-    // Permite acceso como cliente verificado para cualquier NIT válido
-    const customUser: ClientUser = {
-      id: `cli-${Date.now()}`,
-      companyName: emailOrNit.includes("@") ? "Constructora e Ingeniería Aliada" : `Contratista NIT ${emailOrNit}`,
-      nit: emailOrNit.includes("@") ? "900.554.120-3" : emailOrNit,
-      contactName: "Ingeniero Residente",
-      email: emailOrNit.includes("@") ? emailOrNit : "residente@constructora.com",
-      phone: "+57 315 705 2810",
-      city: "Bogotá D.C. y Sabana",
-      activeProjects: [
-        {
-          id: "prj-demo",
-          name: "Obra Corredor Occidental Bogotá",
-          location: "Av. Calle 80 # 115-40",
-          municipality: "Bogotá D.C. / Funza",
-          startDate: "01/02/2026",
-          residentEngineer: "Ingeniero Residente",
-          status: "activo",
-        },
-      ],
-      rentedEquipment: [
-        {
-          id: "rent-custom-1",
-          name: "Rodillo Compactador Monocilíndrico 10T",
-          sku: "BRT-MAQ-003",
-          category: "Compactación",
-          projectName: "Obra Corredor Occidental Bogotá",
-          horometerHours: 195,
-          startDate: "05/02/2026",
-          nextMaintenance: "250 Horas",
-          status: "operativo",
-        },
-      ],
-      documents: [
-        {
-          id: "doc-custom-1",
-          title: "Acta de Despacho y Prueba de Carga Inicial",
-          type: "Acta de Entrega",
-          date: "05/02/2026",
-          skuRef: "BRT-MAQ-003",
-        },
-      ],
-    };
-
-    setUser(customUser);
-    try {
-      localStorage.setItem("bronto-client-user", JSON.stringify(customUser));
-    } catch {}
-    return { success: true };
   };
 
-  const loginWithDemo = (demoId: string) => {
-    const demo = DEMO_CLIENTS.find((c) => c.id === demoId) || DEMO_CLIENTS[0];
-    setUser(demo);
+  const setStoredToken = (token: string | null) => {
     try {
-      localStorage.setItem("bronto-client-user", JSON.stringify(demo));
-    } catch {}
-  };
-
-  const register = async (data: Partial<ClientUser>) => {
-    const newUser: ClientUser = {
-      id: `cli-${Date.now()}`,
-      companyName: data.companyName || "Nueva Constructora",
-      nit: data.nit || "900.000.000-0",
-      contactName: data.contactName || "Ingeniero Contacto",
-      email: data.email || "contacto@empresa.com",
-      phone: data.phone || "+57 300 000 0000",
-      city: data.city || "Bogotá D.C.",
-      activeProjects: [],
-      rentedEquipment: [],
-      documents: [],
-    };
-
-    setUser(newUser);
-    try {
-      localStorage.setItem("bronto-client-user", JSON.stringify(newUser));
-    } catch {}
-    return { success: true };
-  };
-
-  const logout = () => {
-    setUser(null);
-    try {
+      if (token) {
+        localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      } else {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      }
+      // Limpiar llave legacy de demostración anterior si existía
       localStorage.removeItem("bronto-client-user");
     } catch {}
   };
 
+  const authFetch = useCallback(async (input: string, init: RequestInit = {}) => {
+    const token = getStoredToken();
+    const headers = new Headers(init.headers || {});
+    if (token && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    if (init.body && typeof init.body === "string" && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
+    return fetch(input, {
+      ...init,
+      headers,
+      credentials: "same-origin",
+    });
+  }, []);
+
+  const refreshSession = useCallback(async () => {
+    try {
+      const res = await authFetch("/api/auth/me");
+      if (!res.ok) {
+        setAccount(null);
+        setConsents(null);
+        setOperatorProfile(null);
+        return;
+      }
+      const data = await res.json();
+      if (data.authenticated && data.user) {
+        setAccount(data.user);
+        setConsents(data.consents || null);
+        setOperatorProfile(data.operatorProfile || null);
+      } else {
+        setAccount(null);
+        setConsents(null);
+        setOperatorProfile(null);
+        setStoredToken(null);
+      }
+    } catch {
+      // En modo estático sin función activa o sin red no inventamos sesión ficticia
+    } finally {
+      setIsLoadingSession(false);
+    }
+  }, [authFetch]);
+
+  useEffect(() => {
+    refreshSession();
+  }, [refreshSession]);
+
+  const login = async (email: string, password: string) => {
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        return {
+          success: false,
+          error: data.error || "No fue posible iniciar sesión con esas credenciales.",
+        };
+      }
+      if (data.token) setStoredToken(data.token);
+      setAccount(data.user);
+      setConsents(data.consents || null);
+      setOperatorProfile(data.operatorProfile || null);
+      return { success: true, role: data.user?.role as BrontoUserRole };
+    } catch {
+      return {
+        success: false,
+        error: "No se pudo conectar con el servicio de autenticación. Verifica tu conexión.",
+      };
+    }
+  };
+
+  const register = async (payload: RegisterPayload) => {
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        return {
+          success: false,
+          error: data.error || "No fue posible completar el registro.",
+        };
+      }
+      if (data.token) setStoredToken(data.token);
+      setAccount(data.user);
+      setConsents(data.consents || null);
+      setOperatorProfile(data.operatorProfile || null);
+      return { success: true, role: data.user?.role as BrontoUserRole };
+    } catch {
+      return {
+        success: false,
+        error: "No se pudo conectar con el servidor de registro.",
+      };
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await authFetch("/api/auth/logout", { method: "POST" });
+    } catch {}
+    setStoredToken(null);
+    setAccount(null);
+    setConsents(null);
+    setOperatorProfile(null);
+  };
+
+  const updateConsents = async (
+    patch: Partial<
+      Pick<
+        PrivacyConsentsState,
+        | "consentPublicDirectory"
+        | "consentPublicPhoto"
+        | "consentShareContact"
+        | "consentPublicPassport"
+      >
+    >
+  ) => {
+    try {
+      const res = await authFetch("/api/privacy/consents", {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        return {
+          success: false,
+          error: data.error || "No fue posible actualizar tus preferencias de privacidad.",
+        };
+      }
+      if (data.consents) setConsents(data.consents);
+      return { success: true };
+    } catch {
+      return { success: false, error: "Error de conexión al actualizar consentimientos." };
+    }
+  };
+
+  const compatUser = account
+    ? {
+        id: account.id,
+        role: account.role,
+        fullName: account.fullName,
+        companyName: account.companyName || account.fullName,
+        email: account.email,
+        city: account.city,
+        department: account.department,
+        documentMasked: account.documentMasked,
+      }
+    : null;
+
   return (
     <ClientAuthContext.Provider
       value={{
-        user,
-        isLoggedIn: !!user,
+        account,
+        user: compatUser,
+        consents,
+        operatorProfile,
+        isLoggedIn: Boolean(account),
+        isLoadingSession,
         login,
-        loginWithDemo,
         register,
         logout,
+        refreshSession,
+        updateConsents,
+        authFetch,
       }}
     >
       {children}
@@ -291,4 +326,3 @@ export const useClientAuth = () => {
   }
   return context;
 };
-

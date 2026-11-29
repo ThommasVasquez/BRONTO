@@ -13,7 +13,7 @@ export const Header: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const { totalCount } = useQuoteBasket();
-  const { user, isLoggedIn } = useClientAuth();
+  const { user, account, isLoggedIn } = useClientAuth();
 
   useEffect(() => {
     setMounted(true);
@@ -28,9 +28,16 @@ export const Header: React.FC = () => {
     { label: "Catálogo", href: "/catalogo" },
     { label: "Servicios", href: "/servicios" },
     { label: "Academia", href: "/capacitacion" },
-    { label: "Nosotros", href: "/nosotros" },
+    { label: "Verificar", href: "/verificar" },
     { label: "Contacto", href: "/contacto" },
   ];
+
+  const profileHref =
+    mounted && isLoggedIn
+      ? account?.role === "worker"
+        ? "/pasaporte"
+        : "/portal-clientes"
+      : "/login";
 
   const isActive = (href: string) => {
     if (!pathname) return false;
@@ -91,18 +98,20 @@ export const Header: React.FC = () => {
           </Link>
 
           <Link
-            href={mounted && isLoggedIn ? "/portal-clientes" : "/login"}
+            href={profileHref}
             className="hidden xl:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1E232A] hover:bg-[#282E38] border border-white/[0.08] text-xs font-medium text-[#D0D7E2] hover:text-white transition-colors"
           >
             {mounted && isLoggedIn ? (
               <>
                 <ShieldCheck className="w-3.5 h-3.5 text-[#FF5F00]" />
-                <span className="max-w-[100px] truncate">{user?.companyName.split(" ")[0]}</span>
+                <span className="max-w-[110px] truncate">
+                  {account?.role === "worker" ? "Pasaporte" : user?.companyName.split(" ")[0]}
+                </span>
               </>
             ) : (
               <>
                 <User className="w-3.5 h-3.5 text-[#A7B1BE]" />
-                <span>Clientes</span>
+                <span>Acceso</span>
               </>
             )}
           </Link>
@@ -182,12 +191,16 @@ export const Header: React.FC = () => {
               </Link>
             ))}
             <Link
-              href={mounted && isLoggedIn ? "/portal-clientes" : "/login"}
+              href={profileHref}
               className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-[#B8C2CE] hover:bg-[#1E232A]"
             >
               <User className="w-4 h-4 text-[#FF5F00]" />
               <span>
-                {mounted && isLoggedIn ? `Portal: ${user?.companyName}` : "Portal de clientes"}
+                {mounted && isLoggedIn
+                  ? account?.role === "worker"
+                    ? `Pasaporte: ${account.fullName}`
+                    : `Panel: ${user?.companyName}`
+                  : "Iniciar sesión / Pasaporte Digital"}
               </span>
             </Link>
           </div>

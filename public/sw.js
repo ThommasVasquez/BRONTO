@@ -1,5 +1,5 @@
-// BRONTO PWA Service Worker v4.0.0 — Modern Architectural UI
-const CACHE_NAME = 'bronto-cache-v4.0.0';
+// BRONTO PWA Service Worker v4.1.0 — Etapa 1 Ecosystem & Passport
+const CACHE_NAME = 'bronto-cache-v4.1.0';
 
 // Recursos críticos para caché inicial (App Shell)
 const PRECACHE_ASSETS = [
@@ -8,6 +8,8 @@ const PRECACHE_ASSETS = [
   '/offline',
   '/catalogo',
   '/capacitacion',
+  '/pasaporte',
+  '/verificar',
   '/servicios',
   '/cotizar',
   '/manifest.webmanifest',
@@ -61,8 +63,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Evitar interceptar extensiones o APIs externas no deseadas
+  // Evitar interceptar extensiones, llamadas a /api/* o APIs externas
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
   // Peticiones de navegación (páginas HTML)
   if (request.mode === 'navigate') {

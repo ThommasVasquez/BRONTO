@@ -8,6 +8,7 @@ import { catalogProducts, catalogCategories } from "@/data/catalogData";
 import { coursesData, CourseItem } from "@/data/coursesData";
 import { siteConfig } from "@/data/siteConfig";
 import { useQuoteBasket } from "@/components/quote/QuoteBasketProvider";
+import { useClientAuth } from "@/components/auth/ClientAuthProvider";
 import { formatCOP, computeQuoteSummary, calculateItemTotal } from "@/lib/pricing";
 import { Product } from "@/types/catalog";
 import {
@@ -31,6 +32,8 @@ import {
   Truck,
   ChevronDown,
   ChevronRight,
+  QrCode,
+  ShieldCheck,
 } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -84,6 +87,7 @@ export default function BrontoAppPage() {
     clearBasket,
     totalCount,
   } = useQuoteBasket();
+  const { isLoggedIn, account, operatorProfile } = useClientAuth();
 
   useEffect(() => {
     setMounted(true);
@@ -757,15 +761,46 @@ export default function BrontoAppPage() {
               ---------------------------------------------------------------- */}
           {activeTab === "cuenta" && (
             <div className="space-y-3">
-              <div className="rounded-3xl bg-[#1E232B] border border-white/[0.07] p-4 flex items-center gap-3.5">
-                <div className="relative w-14 h-14 rounded-2xl border border-white/[0.1] bg-[#16181B] shrink-0 overflow-hidden">
-                  <Image src="/icons/icon-192-v3.png" alt="BRONTO®" fill className="object-cover" />
+              <div className="rounded-3xl bg-[#1E232B] border border-white/[0.07] p-4 space-y-3.5">
+                <div className="flex items-center gap-3.5">
+                  <div className="relative w-14 h-14 rounded-2xl border border-white/[0.1] bg-[#16181B] shrink-0 overflow-hidden">
+                    <Image src="/icons/icon-192-v3.png" alt="BRONTO®" fill className="object-cover" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-base font-bold text-white truncate">
+                      {isLoggedIn && account ? account.fullName : "Pasaporte y Ecosistema BRONTO®"}
+                    </h2>
+                    <p className="text-xs text-[#9BA5B4] mt-0.5 truncate">
+                      {operatorProfile?.publicCode
+                        ? `Código: ${operatorProfile.publicCode}`
+                        : "Formación técnica, perfil profesional y renta"}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h2 className="text-lg font-bold text-white">BRONTO® App</h2>
-                  <p className="text-xs text-[#9BA5B4] mt-0.5">
-                    Renta de maquinaria y certificaciones técnicas en Bogotá y Sabana.
-                  </p>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href={
+                      isLoggedIn && account && account.role !== "worker"
+                        ? "/portal-clientes"
+                        : "/pasaporte"
+                    }
+                    className="py-2.5 px-3 rounded-2xl bg-[#FF5F00] active:bg-[#FF711A] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-[#FF5F00]/20"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      {isLoggedIn && account && account.role !== "worker"
+                        ? "Panel empresa"
+                        : "Mi Pasaporte"}
+                    </span>
+                  </Link>
+                  <Link
+                    href="/verificar"
+                    className="py-2.5 px-3 rounded-2xl bg-[#282F3A] active:bg-[#323B47] text-white text-xs font-semibold flex items-center justify-center gap-1.5 border border-white/[0.08]"
+                  >
+                    <QrCode className="w-3.5 h-3.5 text-[#FF5F00] shrink-0" />
+                    <span className="truncate">Verificar código</span>
+                  </Link>
                 </div>
               </div>
 

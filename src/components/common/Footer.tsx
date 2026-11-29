@@ -48,6 +48,16 @@ export const Footer: React.FC = () => {
                   Escuela de Operadores
                 </Link>
               </li>
+              <li>
+                <Link href="/pasaporte" className="hover:text-white transition-colors">
+                  Pasaporte Digital del Operador
+                </Link>
+              </li>
+              <li>
+                <Link href="/verificar" className="hover:text-white transition-colors">
+                  Verificar Credenciales
+                </Link>
+              </li>
             </ul>
           </div>
 

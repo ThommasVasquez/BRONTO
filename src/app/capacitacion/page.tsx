@@ -2,382 +2,283 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { siteConfig } from "@/data/siteConfig";
+import { coursesData } from "@/data/coursesData";
+import { useClientAuth } from "@/components/auth/ClientAuthProvider";
 import { DynastesBeetleSymbol } from "@/components/common/BrandLogo";
-import { 
-  GraduationCap, 
-  ShieldCheck, 
-  Wrench, 
-  Compass, 
-  CheckCircle2, 
-  ChevronRight, 
-  PhoneCall, 
-  Search, 
-  Award, 
-  Clock, 
-  Building2, 
-  HardHat, 
+import {
   AlertTriangle,
-  Zap,
-  Flame,
+  ArrowRight,
+  Award,
+  Building2,
+  CheckCircle2,
+  Clock,
   FileCheck2,
-  Users
+  Flame,
+  GraduationCap,
+  HardHat,
+  PhoneCall,
+  QrCode,
+  Search,
+  ShieldCheck,
+  Wrench,
 } from "lucide-react";
 
-interface CourseItem {
-  id: string;
-  category: "operacion" | "tecnica" | "seguridad";
-  title: string;
-  targetMachines: string;
-  duration: string;
-  modality: string;
-  summary: string;
-  syllabus: string[];
-  certificationBadge: string;
-}
-
-const courses: CourseItem[] = [
-  {
-    id: "excavadora-orugas",
-    category: "operacion",
-    title: "Operación Técnica y Productividad en Excavadora sobre Orugas",
-    targetMachines: "Excavadoras 20T a 36T (CAT, Komatsu, Volvo, Sany)",
-    duration: "40 horas (Teórico-Práctico)",
-    modality: "En Obra (In-Company) o Patio Central Calle 80",
-    summary: "Desarrollo de destreza operativa en excavación de zanjas profundas, descapote masivo, cargue rápido a volquetas y perfilado de taludes con economía de combustible.",
-    syllabus: [
-      "Inspección preoperacional de 40 puntos: niveles, orugas, mandos finales y tornamesa",
-      "Dinámica hidráulica, ángulos óptimos de cuchara y balance del equipo",
-      "Técnicas de zanjeo en seco y bajo nivel freático en la Sabana",
-      "Posicionamiento seguro en pendientes, banquetas y taludes inestables",
-      "Modos de trabajo eco y control de rpm para ahorro de hasta un 18% de diésel",
-    ],
-    certificationBadge: "Operador Profesional de Excavadora Hidráulica",
-  },
-  {
-    id: "retroexcavadora-pajarita",
-    category: "operacion",
-    title: "Operación de Retroexcavadora 4x4 y Minicargador",
-    targetMachines: "Retroexcavadoras tipo Pajarita y Minicargadores con aditamentos",
-    duration: "36 horas (Teórico-Práctico)",
-    modality: "En Obra (In-Company) o Patio Central Calle 80",
-    summary: "Formación integral en los dos equipos más versátiles de la obra urbana. Coordinación de brazos, estabilizadores, martillo de demolición y maniobras en espacios reducidos.",
-    syllabus: [
-      "Estabilización correcta en zanjas urbanas y protección de redes de servicios públicos",
-      "Maniobras simultáneas de giro, pluma y balde con mínimo esfuerzo mecánico",
-      "Acople hidráulico de martillos neumáticos, hoyadoras y barredoras en minicargador",
-      "Seguridad operativa en vías públicas y coordinación con señaleros / paleteros",
-      "Mantenimiento diario autónomo: puntos de engrase y filtro separador de agua",
-    ],
-    certificationBadge: "Operador Integral de Maquinaria Mediana y Aditamentos",
-  },
-  {
-    id: "compactacion-rasantes",
-    category: "operacion",
-    title: "Operación de Rodillos Compactadores y Control de Densidad",
-    targetMachines: "Rodillos monocilíndricos 10T a 12T y vibrocompactadores dobles",
-    duration: "24 horas (Teórico-Práctico)",
-    modality: "En Obra (In-Company) o Patio Central",
-    summary: "Control milimétrico de compactación de sub-bases granulares, afirmados y mezclas asfálticas. Ajuste de frecuencias de vibración y traslape de pasadas.",
-    syllabus: [
-      "Conceptos de geotecnia básica: humedad óptima, densidades Proctor y capacidad portante",
-      "Configuración de amplitud alta/baja y frecuencias según tipo de suelo",
-      "Patrones de traslape y velocidad constante para evitar ondulaciones",
-      "Protocolos de frenado de emergencia y prevención de volcamiento lateral",
-      "Revisión de tambor vibratorio, tacos de caucho y sistemas de aspersión",
-    ],
-    certificationBadge: "Operador Especializado en Compactación y Vías",
-  },
-  {
-    id: "topografia-maquinaria",
-    category: "tecnica",
-    title: "Topografía Aplicada a Obra y Nivelación para Operadores",
-    targetMachines: "Nivel de Ingeniero, Estación Total, Láser de Pendiente y GPS",
-    duration: "30 horas (Teórico-Práctico)",
-    modality: "Presencial en Patio y Campo de Pruebas",
-    summary: "Capacitación para que operadores y encargados de frente interpreten planos topográficos, estacas de corte/relleno y utilicen niveles láser de rasante sin depender de un topógrafo permanente.",
-    syllabus: [
-      "Lectura de cotas, abscisas, chaflanes y estacas de corte/terraplén",
-      "Calibración y lectura rápida de nivel de ingeniero óptico y láser rotatorio",
-      "Control de pendientes para drenajes, alcantarillados y cunetas",
-      "Uso de sensores de rasante montados en pala o cuchilla niveladora",
-      "Verificación de tolerancias milimétricas en explanaciones industriales",
-    ],
-    certificationBadge: "Técnico en Nivelación y Topografía Operativa",
-  },
-  {
-    id: "mecanica-preventiva",
-    category: "tecnica",
-    title: "Mecánica Básica, Sistemas Hidráulicos e Inspección Preoperacional",
-    targetMachines: "Flota multimarca diésel de línea amarilla",
-    duration: "32 horas (Taller y Campo)",
-    modality: "En Patio Central de Mantenimiento BRONTO",
-    summary: "Diagnóstico preventivo de campo para reducir tiempos muertos. Detección temprana de fugas, sobrepresiones hidráulicas, fallas eléctricas y purga de combustible.",
-    syllabus: [
-      "Circuitos electro-hidráulicos: bombas de caudal variable, distribuidores y cilindros",
-      "Cuidado y lectura de manómetros de presión y telemetría de motor",
-      "Procedimiento seguro de cambio y ponchado de mangueras hidráulicas en campo",
-      "Mantenimiento de sistemas de admisión de aire en ambientes de alto polvo",
-      "Protocolo de aislamiento y bloqueo (LOTO) para reparaciones en frente",
-    ],
-    certificationBadge: "Técnico en Mantenimiento Preventivo de Maquinaria",
-  },
-  {
-    id: "seguridad-hse-defensivo",
-    category: "seguridad",
-    title: "Seguridad Industrial (HSE), Manejo Defensivo y Prevención de Volcamientos",
-    targetMachines: "Todas las categorías de maquinaria pesada y transporte",
-    duration: "20 horas (Certificación Oficial)",
-    modality: "In-Company en Obra o Virtual + Práctica",
-    summary: "Módulo indispensable exigido por interventorías y ARL. Identificación de puntos ciegos, radios de giro, izajes seguros con retroexcavadora y trabajo cerca a redes de alta tensión.",
-    syllabus: [
-      "Matriz de riesgos en excavación y demolición según normatividad colombiana",
-      "Puntos ciegos y zonas de atrapamiento: protocolos de comunicación con vigías",
-      "Cálculo de cargas de izaje con cuchara y verificación de eslingas certificadas",
-      "Comportamiento de la máquina ante desprendimiento de bermas o fallas de talud",
-      "Plan de emergencias y primeros auxilios en incidentes con maquinaria",
-    ],
-    certificationBadge: "Certificación en Seguridad y Manejo Defensivo de Maquinaria",
-  },
-];
-
 export default function CapacitacionPage() {
-  const [selectedCategory, setSelectedCategory] = useState<"todas" | "operacion" | "tecnica" | "seguridad">("todas");
+  const router = useRouter();
+  const { isLoggedIn, account, authFetch } = useClientAuth();
+
+  const [selectedCategory, setSelectedCategory] = useState<
+    "todas" | "operacion" | "tecnica" | "seguridad" | "mantenimiento"
+  >("todas");
   const [certQuery, setCertQuery] = useState("");
-  const [certResult, setCertResult] = useState<{
-    found: boolean;
-    name?: string;
-    doc?: string;
-    course?: string;
-    date?: string;
-    status?: string;
-  } | null>(null);
+  const [enrollingId, setEnrollingId] = useState<string | null>(null);
 
-  const filteredCourses = selectedCategory === "todas"
-    ? courses
-    : courses.filter((c) => c.category === selectedCategory);
+  const filteredCourses =
+    selectedCategory === "todas"
+      ? coursesData
+      : coursesData.filter((c) => c.category === selectedCategory);
 
-  const handleVerifyCert = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!certQuery.trim()) return;
-
-    // Base de datos de prueba / demostración de verificación técnica
-    const normalized = certQuery.trim().toLowerCase();
-    if (normalized.includes("860051240") || normalized.includes("101845") || normalized.includes("bronto-2026")) {
-      setCertResult({
-        found: true,
-        name: "Carlos Eduardo Morales Henao",
-        doc: "C.C. 1.018.452.910",
-        course: "Operación Técnica y Productividad en Excavadora sobre Orugas (Nivel Avanzado)",
-        date: "Vigente hasta Febrero 2027",
-        status: "Certificado Activo y Homologado ante Interventoría",
+  const handleEnrollFromCatalog = async (courseId: string) => {
+    if (!isLoggedIn) {
+      router.push("/login");
+      return;
+    }
+    if (account?.role !== "worker") {
+      router.push(`/cotizar?servicio=capacitacion-y-certificacion-de-operadores&curso=${courseId}`);
+      return;
+    }
+    setEnrollingId(courseId);
+    try {
+      await authFetch("/api/enrollments", {
+        method: "POST",
+        body: JSON.stringify({ courseId }),
       });
-    } else {
-      setCertResult({
-        found: false,
-      });
+      router.push("/pasaporte");
+    } finally {
+      setEnrollingId(null);
     }
   };
 
+  const handleVerifyRedirect = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!certQuery.trim()) return;
+    router.push(`/verificar?codigo=${encodeURIComponent(certQuery.trim().toUpperCase())}`);
+  };
+
   return (
-    <div className="py-8 sm:py-10 pb-20 bg-[#131518] min-h-screen text-white">
-      <div className="w-full px-6 sm:px-10 lg:px-16 2xl:px-24">
-        <Breadcrumbs items={[{ label: "Servicios", href: "/servicios" }, { label: "Capacitación y Escuela de Operadores" }]} />
+    <div className="py-8 sm:py-10 pb-24 bg-[#131518] min-h-screen text-white">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
+        <Breadcrumbs
+          items={[
+            { label: "Servicios", href: "/servicios" },
+            { label: "Academia y Escuela Técnica BRONTO®" },
+          ]}
+        />
 
-        {/* Hero de Capacitación Técnica */}
-        <section className="py-10 border-b border-storm-border">
-          <div className="max-w-4xl space-y-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#282F3A] rounded-xl border border-bronto-yellow/50 text-xs uppercase font-bold text-bronto-yellow tracking-wider">
+        {/* Hero de Academia Técnica */}
+        <section className="py-10 border-b border-white/[0.07] grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div className="lg:col-span-8 space-y-5">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E232A] border border-white/[0.08] text-xs font-semibold text-[#FF5F00]">
               <GraduationCap className="w-4 h-4" />
-              <span>Centro de Formación y Certificación Laboral BRONTO</span>
-            </div>
+              Ecosistema de Formación Técnica, Seguridad HSE y Pasaporte Digital
+            </span>
 
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white tracking-tight leading-tight">
-              Escuela de Operadores de Maquinaria Pesada
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.08]">
+              Escuela técnica de maquinaria y operación industrial
             </h1>
 
-            <p className="text-base sm:text-lg text-[#C4CCD4] leading-relaxed font-normal">
-              Inspirados en las mejores academias de línea amarilla como <strong className="text-white">Dozer Maquinarias</strong>, formamos y certificamos operadores de maquinaria pesada, cuadrillas técnicas y personal de obra en Bogotá y la Sabana. Elevamos la productividad en campo, reducimos el consumo de combustible diésel y blindamos sus frentes de trabajo bajo normas de seguridad industrial y ARL.
+            <p className="text-base sm:text-lg text-[#A7B1BE] leading-relaxed max-w-3xl">
+              Entrenamiento teórico-práctico riguroso para operadores, cuadrillas técnicas y
+              empresas constructoras en Bogotá y la Sabana. Cada proceso queda registrado con
+              trazabilidad auditable en el Pasaporte Digital del Operador.
             </p>
 
-            <div className="pt-3 flex flex-wrap gap-4">
+            <div className="pt-2 flex flex-wrap gap-3">
               <Link
-                href="/cotizar?servicio=capacitacion-y-certificacion-de-operadores"
-                className="inline-flex items-center gap-2 px-6 py-3.5 bg-bronto-yellow hover:bg-bronto-yellow-hover text-white font-black text-xs uppercase tracking-wider transition-colors"
+                href="/pasaporte"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#FF5F00] hover:bg-[#FF711A] text-white font-semibold text-sm shadow-lg shadow-[#FF5F00]/20 transition-all"
               >
-                <span>Cotizar capacitación para empresa</span>
-                <ChevronRight className="w-4 h-4 stroke-[3]" />
+                <HardHat className="w-4 h-4" />
+                <span>Abrir mi Pasaporte Digital</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+
+              <Link
+                href="/verificar"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#1E232A] hover:bg-[#282F39] border border-white/[0.08] text-white font-semibold text-sm transition-colors"
+              >
+                <QrCode className="w-4 h-4 text-[#FF5F00]" />
+                <span>Verificar credencial o código</span>
               </Link>
 
               <a
-                href={`https://wa.me/${siteConfig.contact.whatsapp}?text=${encodeURIComponent("Hola BRONTO, solicito información sobre los cursos y certificaciones de la Escuela de Operadores de maquinaria pesada.")}`}
+                href={`https://wa.me/${siteConfig.contact.whatsapp}?text=${encodeURIComponent(
+                  "Hola BRONTO, solicito información sobre capacitación técnica In-Company o en Patio Central."
+                )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3.5 border border-storm-border hover:border-bronto-yellow text-white text-xs uppercase tracking-wider font-semibold transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#1E232A] hover:bg-[#282F39] border border-white/[0.08] text-[#D0D7E2] hover:text-white text-sm font-medium transition-colors"
               >
-                <PhoneCall className="w-4 h-4 text-bronto-yellow" />
-                <span>Consultar por WhatsApp</span>
+                <PhoneCall className="w-4 h-4 text-[#FF5F00]" />
+                <span>Asesoría corporativa</span>
               </a>
             </div>
           </div>
-        </section>
 
-        {/* 4 Pilares de Impacto en Obra */}
-        <section className="py-14 border-b border-storm-border">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-[#1E232B] rounded-2xl border border-storm-border p-6 space-y-3">
-              <div className="w-10 h-10 bg-[#222222] border border-bronto-yellow/40 flex items-center justify-center text-bronto-yellow">
-                <Flame className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-bold tracking-tight text-white">Ahorro de Combustible</h3>
-              <p className="text-xs text-[#C4CCD4] leading-relaxed font-normal">
-                Técnicas de operación económica, aceleración progresiva y control de ciclos que disminuyen el consumo diésel entre un 12% y un 18% mensual por equipo.
-              </p>
+          <div className="lg:col-span-4 bg-[#1E232A] rounded-3xl border border-white/[0.07] p-6 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#FF5F00]">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Transparencia normativa</span>
             </div>
-
-            <div className="bg-[#1E232B] rounded-2xl border border-storm-border p-6 space-y-3">
-              <div className="w-10 h-10 bg-[#222222] border border-bronto-yellow/40 flex items-center justify-center text-bronto-yellow">
-                <Wrench className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-bold tracking-tight text-white">Cero Paradas Evitables</h3>
-              <p className="text-xs text-[#C4CCD4] leading-relaxed font-normal">
-                Inspección preoperacional estandarizada de 40 puntos para identificar desgastes prematuros, fugas y fallas antes de que detengan el frente de obra.
-              </p>
-            </div>
-
-            <div className="bg-[#1E232B] rounded-2xl border border-storm-border p-6 space-y-3">
-              <div className="w-10 h-10 bg-[#222222] border border-bronto-yellow/40 flex items-center justify-center text-bronto-yellow">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-bold tracking-tight text-white">Seguridad y Normatividad</h3>
-              <p className="text-xs text-[#C4CCD4] leading-relaxed font-normal">
-                Manejo defensivo en obra, visibilidad de ángulos ciegos y procedimientos seguros para cumplir al 100% las exigencias de interventoría y ARL.
-              </p>
-            </div>
-
-            <div className="bg-[#1E232B] rounded-2xl border border-storm-border p-6 space-y-3">
-              <div className="w-10 h-10 bg-[#222222] border border-bronto-yellow/40 flex items-center justify-center text-bronto-yellow">
-                <Award className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-bold tracking-tight text-white">Certificación con QR</h3>
-              <p className="text-xs text-[#C4CCD4] leading-relaxed font-normal">
-                Expedición de carnet físico y digital con código de verificación en línea para consulta inmediata de interventores, auditores y directores de proyecto.
-              </p>
-            </div>
+            <p className="text-xs text-[#A7B1BE] leading-relaxed">
+              Diferenciamos claramente nuestras <strong className="text-white">constancias de capacitación técnica</strong>{" "}
+              y <strong className="text-white">actas de evaluación práctica en pista</strong> de las
+              certificaciones oficiales de competencias laborales expedidas por organismos
+              habilitados.
+            </p>
           </div>
         </section>
 
-        {/* Selector de Categorías y Catálogo de Cursos */}
-        <section className="py-14 border-b border-storm-border">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        {/* 4 Pilares */}
+        <section className="py-12 border-b border-white/[0.07] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            {
+              icon: Flame,
+              title: "Productividad y ahorro diésel",
+              desc: "Control de revoluciones, ciclos hidráulicos y posicionamiento que reducen el consumo entre 12% y 18%.",
+            },
+            {
+              icon: Wrench,
+              title: "Inspección de 40 puntos",
+              desc: "Rutinas preoperacionales para detectar fugas, holguras y desgastes antes de parar el frente.",
+            },
+            {
+              icon: ShieldCheck,
+              title: "Seguridad HSE en obra",
+              desc: "Prevención de volcamientos, control de puntos ciegos, LOTO y protocolos Res. 4272.",
+            },
+            {
+              icon: Award,
+              title: "Pasaporte con firma HMAC",
+              desc: "Trazabilidad verificable en línea respetando la protección de datos de la Ley 1581 de 2012.",
+            },
+          ].map((p, idx) => {
+            const Icon = p.icon;
+            return (
+              <div
+                key={idx}
+                className="bg-[#1E232A] rounded-3xl border border-white/[0.07] p-6 space-y-3"
+              >
+                <div className="w-10 h-10 rounded-2xl bg-[#282F39] flex items-center justify-center text-[#FF5F00]">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <h3 className="text-base font-bold text-white">{p.title}</h3>
+                <p className="text-xs text-[#A7B1BE] leading-relaxed">{p.desc}</p>
+              </div>
+            );
+          })}
+        </section>
+
+        {/* Catálogo Oficial de los 8 Programas Reales */}
+        <section className="py-14 border-b border-white/[0.07]">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-9">
             <div>
-              <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white tracking-tight">
-                Programas y Cursos de Formación
+              <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
+                Programas de formación técnica ({coursesData.length})
               </h2>
-              <p className="text-xs sm:text-sm text-[#C4CCD4] mt-1 font-normal">
-                Módulos diseñados para empresas constructoras, consorcios viales y operadores que buscan homologación laboral.
+              <p className="text-sm text-[#A7B1BE] mt-1">
+                Inscríbete directamente en tu Pasaporte Digital o cotiza grupos cerrados para tu
+                obra.
               </p>
             </div>
 
-            {/* Filtros */}
             <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => setSelectedCategory("todas")}
-                className={`px-4 py-2 text-xs font-bold uppercase transition-colors border ${
-                  selectedCategory === "todas"
-                    ? "bg-bronto-yellow text-black border-bronto-yellow"
-                    : "bg-[#1E232B] rounded-2xl text-white/80 border-storm-border hover:border-white/50"
-                }`}
-              >
-                Todos los Programas ({courses.length})
-              </button>
-              <button
-                onClick={() => setSelectedCategory("operacion")}
-                className={`px-4 py-2 text-xs font-bold uppercase transition-colors border ${
-                  selectedCategory === "operacion"
-                    ? "bg-bronto-yellow text-black border-bronto-yellow"
-                    : "bg-[#1E232B] rounded-2xl text-white/80 border-storm-border hover:border-white/50"
-                }`}
-              >
-                Operación de Maquinaria
-              </button>
-              <button
-                onClick={() => setSelectedCategory("tecnica")}
-                className={`px-4 py-2 text-xs font-bold uppercase transition-colors border ${
-                  selectedCategory === "tecnica"
-                    ? "bg-bronto-yellow text-black border-bronto-yellow"
-                    : "bg-[#1E232B] rounded-2xl text-white/80 border-storm-border hover:border-white/50"
-                }`}
-              >
-                Mecánica y Topografía
-              </button>
-              <button
-                onClick={() => setSelectedCategory("seguridad")}
-                className={`px-4 py-2 text-xs font-bold uppercase transition-colors border ${
-                  selectedCategory === "seguridad"
-                    ? "bg-bronto-yellow text-black border-bronto-yellow"
-                    : "bg-[#1E232B] rounded-2xl text-white/80 border-storm-border hover:border-white/50"
-                }`}
-              >
-                Seguridad Industrial (HSE)
-              </button>
+              {[
+                { id: "todas" as const, label: `Todos (${coursesData.length})` },
+                { id: "operacion" as const, label: "Operación" },
+                { id: "seguridad" as const, label: "Seguridad HSE" },
+                { id: "mantenimiento" as const, label: "Mantenimiento" },
+                { id: "tecnica" as const, label: "Concretos" },
+              ].map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+                    selectedCategory === cat.id
+                      ? "bg-[#FF5F00] text-white shadow-md shadow-[#FF5F00]/20"
+                      : "bg-[#1E232A] border border-white/[0.07] text-[#A7B1BE] hover:text-white"
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Grid de Cursos */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredCourses.map((course) => (
               <div
                 key={course.id}
-                className="bg-[#1E232B] rounded-2xl border border-storm-border hover:border-bronto-yellow flex flex-col justify-between p-6 sm:p-8 transition-colors duration-150"
+                className="bg-[#1E232A] rounded-3xl border border-white/[0.07] hover:border-white/[0.16] flex flex-col justify-between p-6 sm:p-7 transition-all"
               >
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
-                    <span className="text-[11px] font-bold uppercase text-bronto-yellow tracking-wider">
-                      {course.targetMachines}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-3 py-1 rounded-full bg-[#282F39] text-[#FF5F00] text-xs font-semibold">
+                      {course.categoryLabel}
                     </span>
-                    <span className="text-[11px] text-[#8E99A6] flex items-center gap-1 font-mono">
-                      <Clock className="w-3 h-3 text-bronto-yellow" />
-                      {course.duration}
+                    <span className="text-xs text-[#A7B1BE] inline-flex items-center gap-1 font-mono">
+                      <Clock className="w-3.5 h-3.5 text-[#FF5F00]" />
+                      {course.hours}h
                     </span>
                   </div>
 
-                  <h3 className="text-xl font-bold tracking-tight text-white leading-tight">
+                  <h3 className="text-xl font-bold tracking-tight text-white leading-snug">
                     {course.title}
                   </h3>
 
-                  <p className="text-xs text-[#C4CCD4] leading-relaxed font-normal">
-                    {course.summary}
-                  </p>
+                  <p className="text-xs text-[#A7B1BE] leading-relaxed">{course.summary}</p>
 
-                  <div className="pt-2 space-y-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#8E99A6] block">
-                      Temario y Competencias Prácticas:
+                  <div className="pt-1 space-y-1.5">
+                    <span className="text-xs font-semibold text-[#D0D7E2] block">
+                      Competencias clave:
                     </span>
-                    <ul className="space-y-1.5 text-xs text-white/80">
+                    <ul className="space-y-1.5 text-xs text-[#A7B1BE]">
                       {course.syllabus.map((item, idx) => (
                         <li key={idx} className="flex items-start gap-2">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-bronto-yellow shrink-0 mt-0.5" />
-                          <span className="leading-snug">{item}</span>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#FF5F00] shrink-0 mt-0.5" />
+                          <span>{item}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
                 </div>
 
-                <div className="mt-8 pt-4 border-t border-white/10 space-y-4">
-                  <div className="flex items-center gap-2 text-[11px] text-[#B8C1CC]">
-                    <Award className="w-4 h-4 text-bronto-yellow shrink-0" />
-                    <span>Otorga: <strong className="text-white">{course.certificationBadge}</strong></span>
+                <div className="mt-6 pt-4 border-t border-white/[0.07] space-y-3">
+                  <div className="flex items-center justify-between text-xs text-[#A7B1BE]">
+                    <span>Modalidad: {course.modality}</span>
+                    <strong className="text-white font-mono">
+                      ${course.priceCOP.toLocaleString("es-CO")}
+                    </strong>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      disabled={enrollingId === course.id}
+                      onClick={() => handleEnrollFromCatalog(course.id)}
+                      className="py-2.5 px-3 rounded-full bg-[#FF5F00] hover:bg-[#FF711A] text-white font-semibold text-xs text-center transition-colors"
+                    >
+                      {enrollingId === course.id ? "Vinculando..." : "Iniciar en Pasaporte"}
+                    </button>
                     <Link
                       href={`/cotizar?servicio=capacitacion-y-certificacion-de-operadores&curso=${course.id}`}
-                      className="w-full py-2.5 bg-bronto-yellow hover:bg-bronto-yellow-hover text-black font-black text-xs uppercase tracking-wider text-center transition-colors"
+                      className="py-2.5 px-3 rounded-full bg-[#282F39] hover:bg-[#323B47] text-white font-semibold text-xs text-center transition-colors"
                     >
-                      Solicitar cupos
+                      Cotizar empresa
                     </Link>
                   </div>
                 </div>
@@ -386,193 +287,79 @@ export default function CapacitacionPage() {
           </div>
         </section>
 
-        {/* Modalidades de Formación: In-Company vs Patio Central */}
-        <section className="py-14 border-b border-storm-border">
-          <div className="max-w-3xl mb-10">
-            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white tracking-tight">
-              Modalidades Flexibles para Proyectos
-            </h2>
-            <p className="text-xs sm:text-sm text-[#C4CCD4] mt-1 font-normal">
-              Entendemos que los cronogramas de obra no se pueden detener. Adaptamos la capacitación al horario y ubicación de su empresa.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-[#1E232B] rounded-2xl border border-storm-border p-6 sm:p-8 space-y-4">
-              <div className="w-10 h-10 bg-[#222222] border border-bronto-yellow/40 flex items-center justify-center text-bronto-yellow">
-                <Building2 className="w-5 h-5" />
+        {/* Modalidades */}
+        <section className="py-14 border-b border-white/[0.07] grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            {
+              icon: Building2,
+              title: "In-Company en frente de obra",
+              desc: "Desplazamos instructores autorizados a su proyecto en Bogotá o Sabana adaptando horarios para no detener producción.",
+            },
+            {
+              icon: HardHat,
+              title: "Patio Central Calle 80",
+              desc: "Prácticas presenciales controladas con maquinaria real, bancos de inspección y registro directo de evaluación práctica.",
+            },
+            {
+              icon: FileCheck2,
+              title: "Evaluación práctica y trazabilidad",
+              desc: "Registro auditable de horas, puntajes e instructor evaluador con código único verificable por interventoría.",
+            },
+          ].map((m, i) => {
+            const Icon = m.icon;
+            return (
+              <div
+                key={i}
+                className="bg-[#1E232A] rounded-3xl border border-white/[0.07] p-7 space-y-3"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-[#282F39] flex items-center justify-center text-[#FF5F00]">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <h3 className="text-lg font-bold text-white">{m.title}</h3>
+                <p className="text-xs sm:text-sm text-[#A7B1BE] leading-relaxed">{m.desc}</p>
               </div>
-              <h3 className="text-lg font-bold tracking-tight text-white">Modalidad In-Company (En Obra)</h3>
-              <p className="text-xs text-[#C4CCD4] leading-relaxed font-normal">
-                Nuestros instructores certificados se desplazan a su frente de trabajo en Bogotá o la Sabana. Capacitamos a sus operarios en la misma maquinaria del proyecto con turnos escalonados para no frenar la producción.
-              </p>
-              <ul className="text-xs text-white/80 space-y-1.5 pt-2">
-                <li className="flex items-center gap-2">
-                  <span className="text-bronto-yellow font-bold">&bull;</span>
-                  <span>Sin costos de traslado de personal</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-bronto-yellow font-bold">&bull;</span>
-                  <span>Práctica en el terreno real del proyecto</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-bronto-yellow font-bold">&bull;</span>
-                  <span>Evaluación de condiciones específicas de obra</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="bg-[#1E232B] rounded-2xl border border-storm-border p-6 sm:p-8 space-y-4">
-              <div className="w-10 h-10 bg-[#222222] border border-bronto-yellow/40 flex items-center justify-center text-bronto-yellow">
-                <HardHat className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-bold tracking-tight text-white">Patio Central de Maniobras</h3>
-              <p className="text-xs text-[#C4CCD4] leading-relaxed font-normal">
-                Práctica intensiva en nuestra base operativa del Corredor Industrial Calle 80 / Siberia. Flota propia multimarca disponible, pista de maniobras y aulas técnicas de simulación hidráulica.
-              </p>
-              <ul className="text-xs text-white/80 space-y-1.5 pt-2">
-                <li className="flex items-center gap-2">
-                  <span className="text-bronto-yellow font-bold">&bull;</span>
-                  <span>Sin riesgo de comprometer equipos de obra</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-bronto-yellow font-bold">&bull;</span>
-                  <span>Zanjas y bancos de prueba controlados</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-bronto-yellow font-bold">&bull;</span>
-                  <span>Cupos individuales y grupales</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="bg-[#1E232B] rounded-2xl border border-storm-border p-6 sm:p-8 space-y-4">
-              <div className="w-10 h-10 bg-[#222222] border border-bronto-yellow/40 flex items-center justify-center text-bronto-yellow">
-                <FileCheck2 className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-bold tracking-tight text-white">Homologación y Recertificación</h3>
-              <p className="text-xs text-[#C4CCD4] leading-relaxed font-normal">
-                Pruebas de suficiencia teórica y práctica para operadores con experiencia empírica que requieren certificar formalmente sus competencias laborales ante auditorías de interventoría.
-              </p>
-              <ul className="text-xs text-white/80 space-y-1.5 pt-2">
-                <li className="flex items-center gap-2">
-                  <span className="text-bronto-yellow font-bold">&bull;</span>
-                  <span>Evaluación en 1 jornada (8 horas)</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-bronto-yellow font-bold">&bull;</span>
-                  <span>Emisión inmediata de carnet provisional</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-bronto-yellow font-bold">&bull;</span>
-                  <span>Válido para licitaciones públicas y privadas</span>
-                </li>
-              </ul>
-            </div>
-          </div>
+            );
+          })}
         </section>
 
-        {/* Verificador de Certificados (Funcionalidad inspirada en Dozer Maquinarias) */}
-        <section className="py-14 border-b border-storm-border">
-          <div className="bg-[#1E232B] rounded-2xl border border-storm-border p-8 sm:p-12">
-            <div className="max-w-2xl mx-auto text-center space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#222222] text-bronto-yellow text-xs font-bold uppercase border border-storm-border">
-                <Search className="w-3.5 h-3.5" />
-                <span>Consulta Oficial en Línea</span>
-              </div>
-
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                Validar Certificado de Operador
-              </h2>
-
-              <p className="text-xs sm:text-sm text-[#C4CCD4] font-normal">
-                Interventores, contratistas y áreas de SST pueden verificar la autenticidad del carnet y vigencia de la certificación expedida por la Escuela Técnica BRONTO.
-              </p>
-
-              <form onSubmit={handleVerifyCert} className="pt-4 flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
+        {/* Verificador Real Conectado a /verificar */}
+        <section className="py-14">
+          <div className="bg-[#1E232A] rounded-3xl border border-white/[0.08] p-8 sm:p-12 text-center max-w-3xl mx-auto space-y-5">
+            <div className="w-12 h-12 rounded-2xl bg-[#282F39] flex items-center justify-center text-[#FF5F00] mx-auto">
+              <DynastesBeetleSymbol className="w-7 h-7" size={32} />
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Consulta oficial de credenciales y pasaportes
+            </h2>
+            <p className="text-sm text-[#A7B1BE] max-w-xl mx-auto">
+              Ingresa el código único impreso en la constancia, acta práctica o pasaporte digital
+              para verificar su firma criptográfica en tiempo real.
+            </p>
+            <form
+              onSubmit={handleVerifyRedirect}
+              className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto pt-2"
+            >
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-[#8E99A6] absolute left-4 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
+                  required
                   value={certQuery}
                   onChange={(e) => setCertQuery(e.target.value)}
-                  placeholder="Ingrese C.C. o Código (Ej: 1018452910 o BRONTO-2026)"
-                  className="flex-1 px-4 py-3 bg-[#111111] border border-storm-border focus:border-bronto-yellow text-white text-xs outline-none font-mono"
-                  required
+                  placeholder="Código BRT-VER-... u OP-BRT-..."
+                  className="w-full pl-11 pr-4 py-3 bg-[#14171C] rounded-full border border-white/[0.1] text-sm text-white font-mono uppercase placeholder:normal-case placeholder:font-sans placeholder:text-[#6C7785] focus:border-[#FF5F00] focus:outline-none"
                 />
-                <button
-                  type="submit"
-                  className="px-6 py-3 bg-bronto-yellow hover:bg-bronto-yellow-hover text-black font-black text-xs uppercase tracking-wider transition-colors shrink-0"
-                >
-                  Verificar
-                </button>
-              </form>
-
-              {certResult && (
-                <div className="mt-6 text-left p-6 bg-[#14171C] rounded-xl border border-storm-border transition-all">
-                  {certResult.found ? (
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2 text-green-400 text-xs font-bold uppercase">
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>{certResult.status}</span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-white/10">
-                        <div>
-                          <span className="text-[#8E99A6] block">Operador Certificado:</span>
-                          <strong className="text-white">{certResult.name}</strong>
-                        </div>
-                        <div>
-                          <span className="text-[#8E99A6] block">Identificación:</span>
-                          <strong className="text-white font-mono">{certResult.doc}</strong>
-                        </div>
-                        <div className="sm:col-span-2">
-                          <span className="text-[#8E99A6] block">Programa Aprobado:</span>
-                          <strong className="text-white">{certResult.course}</strong>
-                        </div>
-                        <div>
-                          <span className="text-[#8E99A6] block">Estado de Vigencia:</span>
-                          <span className="text-bronto-yellow font-bold">{certResult.date}</span>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="text-center py-3 text-xs text-[#C4CCD4]">
-                      <p className="text-amber-400 font-bold mb-1">Registro no encontrado</p>
-                      <p>No se encontró un certificado asociado a ese criterio. Puede ingresar <code className="text-bronto-yellow">1018452910</code> o <code className="text-bronto-yellow">BRONTO-2026</code> para ver una validación de muestra, o comunicarse con soporte técnico.</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* CTA Final */}
-        <section className="py-14 text-center">
-          <div className="max-w-2xl mx-auto space-y-6">
-            <DynastesBeetleSymbol className="w-12 h-12 mx-auto" size={54} />
-            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white tracking-tight">
-              ¿Listo para certificar a su cuadrilla operativa?
-            </h2>
-            <p className="text-xs sm:text-sm text-[#C4CCD4] font-normal">
-              Diseñamos planes a la medida de su empresa con tarifas especiales por volumen de operadores o integradas en su contrato de alquiler de maquinaria.
-            </p>
-            <div className="pt-2 flex flex-wrap justify-center gap-4">
-              <Link
-                href="/cotizar?servicio=capacitacion-y-certificacion-de-operadores"
-                className="px-8 py-3.5 bg-bronto-yellow hover:bg-bronto-yellow-hover text-black font-black text-xs uppercase tracking-wider transition-colors"
+              </div>
+              <button
+                type="submit"
+                className="px-6 py-3 rounded-full bg-[#FF5F00] hover:bg-[#FF711A] text-white font-semibold text-sm shrink-0"
               >
-                Solicitar propuesta corporativa
-              </Link>
-              <Link
-                href="/contacto"
-                className="px-8 py-3.5 border border-storm-border hover:border-bronto-yellow text-white text-xs uppercase tracking-wider font-semibold transition-colors"
-              >
-                Contactar a un asesor técnico
-              </Link>
-            </div>
+                Consultar registro
+              </button>
+            </form>
           </div>
         </section>
       </div>
     </div>
   );
 }
-
