@@ -10,6 +10,8 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  Briefcase,
+  Building2,
   CheckCircle2,
   Clock,
   Copy,
@@ -144,8 +146,33 @@ export default function OperatorPassportPage() {
     useClientAuth();
 
   const [activeTab, setActiveTab] = useState<
-    "formacion" | "credenciales" | "perfil" | "privacidad"
+    "formacion" | "credenciales" | "oportunidades" | "perfil" | "privacidad"
   >("formacion");
+
+  const [incomingRequests, setIncomingRequests] = useState<
+    Array<{
+      id: string;
+      companyName: string;
+      companyEmail: string | null;
+      projectOrRole: string;
+      message: string;
+      offeredModality: string;
+      city: string;
+      status: "pendiente" | "autorizada_por_operador" | "rechazada";
+      createdAt: string;
+    }>
+  >([]);
+  const [myApplications, setMyApplications] = useState<
+    Array<{
+      id: string;
+      opportunityTitle: string;
+      companyName: string;
+      city: string;
+      contractModality: string;
+      status: string;
+      createdAt: string;
+    }>
+  >([]);
 
   const [loadingData, setLoadingData] = useState(true);
   const [publicCode, setPublicCode] = useState("");
@@ -242,13 +269,46 @@ export default function OperatorPassportPage() {
     }
   }, [isLoggedIn, authFetch]);
 
+  const loadTalentActivity = useCallback(async () => {
+    if (!isLoggedIn) return;
+    const res = await authFetch("/api/talent/my-activity");
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok && data.role === "worker") {
+      setIncomingRequests(data.incomingRequests || []);
+      setMyApplications(data.myApplications || []);
+    }
+  }, [isLoggedIn, authFetch]);
+
   useEffect(() => {
     if (isLoggedIn) {
       loadPassport();
+      loadTalentActivity();
     } else if (!isLoadingSession) {
       setLoadingData(false);
     }
-  }, [isLoggedIn, isLoadingSession, loadPassport]);
+  }, [isLoggedIn, isLoadingSession, loadPassport, loadTalentActivity]);
+
+  const handleRespondCompanyRequest = async (
+    requestId: string,
+    decision: "autorizada_por_operador" | "rechazada"
+  ) => {
+    setBanner(null);
+    const res = await authFetch("/api/talent/contact-request", {
+      method: "PATCH",
+      body: JSON.stringify({ requestId, decision }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      setBanner({
+        type: "ok",
+        text:
+          decision === "autorizada_por_operador"
+            ? "Has autorizado compartir tus datos de contacto con esta empresa."
+            : "Solicitud empresarial declinada; tus datos permanecen ocultos.",
+      });
+      await loadTalentActivity();
+    }
+  };
 
   useEffect(() => {
     if (activeTab === "privacidad" && isLoggedIn) {
@@ -667,11 +727,16 @@ export default function OperatorPassportPage() {
             { id: "formacion" as const, label: "Formación y Evaluaciones", icon: BookOpen },
             {
               id: "credenciales" as const,
-              label: `Documentos y Constancias (${credentials.length})`,
+              label: `Documentos (${credentials.length})`,
               icon: Award,
             },
-            { id: "perfil" as const, label: "Perfil y Equipos Operados", icon: Wrench },
-            { id: "privacidad" as const, label: "Privacidad Ley 1581 y Auditoría", icon: Lock },
+            {
+              id: "oportunidades" as const,
+              label: `Empresas y Vacantes (${incomingRequests.length})`,
+              icon: Briefcase,
+            },
+            { id: "perfil" as const, label: "Perfil y Equipos", icon: Wrench },
+            { id: "privacidad" as const, label: "Privacidad Ley 1581", icon: Lock },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -1343,6 +1408,141 @@ export default function OperatorPassportPage() {
                           timeStyle: "short",
                         })}
                       </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB OPORTUNIDADES Y SOLICITUDES DE EMPRESAS INTERESADAS */}
+        {activeTab === "oportunidades" && (
+          <div className="space-y-6">
+            <div className="p-5 sm:p-6 rounded-3xl bg-[#1E232A] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span className="text-xs font-semibold text-[#FF5F00]">
+                  Estado en el Directorio de Talento Técnico
+                </span>
+                <h2 className="text-lg font-bold text-white mt-0.5">
+                  {cDirectory
+                    ? "Tu ficha profesional está visible para empresas contratantes"
+                    : "Tu ficha está oculta actualmente en el directorio público"}
+                </h2>
+                <p className="text-xs text-[#A7B1BE] mt-0.5">
+                  {cContact
+                    ? "Recepción de invitaciones empresariales: ACTIVA (bajo aprobación previa)."
+                    : "Recepción de invitaciones empresariales: DESACTIVADA."}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5 shrink-0">
+                {!cDirectory && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await handleToggleConsent("consentPublicDirectory", true);
+                      await handleToggleConsent("consentShareContact", true);
+                    }}
+                    className="px-4 py-2.5 rounded-full bg-[#FF5F00] hover:bg-[#FF711A] text-white text-xs font-semibold"
+                  >
+                    Activar aparición en Directorio
+                  </button>
+                )}
+                <Link
+                  href="/talento?vista=vacantes"
+                  className="px-4 py-2.5 rounded-full bg-[#282F39] hover:bg-[#323B47] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <span>Explorar vacantes abiertas</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-7 space-y-4">
+                <h3 className="text-lg font-bold text-white">
+                  Empresas interesadas en contratarte ({incomingRequests.length})
+                </h3>
+                {incomingRequests.length === 0 ? (
+                  <div className="p-8 rounded-3xl bg-[#1E232A] border border-white/[0.07] text-center space-y-2">
+                    <Building2 className="w-8 h-8 text-[#FF5F00] mx-auto" />
+                    <p className="text-sm font-semibold text-white">
+                      Aún no tienes solicitudes directas de empresas
+                    </p>
+                    <p className="text-xs text-[#A7B1BE]">
+                      Mantén actualizado tu perfil de equipos operados y activa tu visibilidad para
+                      recibir invitaciones laborales.
+                    </p>
+                  </div>
+                ) : (
+                  incomingRequests.map((req) => (
+                    <div
+                      key={req.id}
+                      className="bg-[#1E232A] rounded-3xl border border-white/[0.08] p-5 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#FF5F00]">{req.companyName}</span>
+                        <span className="text-[11px] font-mono text-[#A7B1BE] uppercase">
+                          {req.status.replace(/_/g, " ")}
+                        </span>
+                      </div>
+                      <h4 className="text-base font-bold text-white">
+                        {req.projectOrRole} &bull; {req.city}
+                      </h4>
+                      <p className="text-xs text-[#D0D7E2] leading-relaxed">{req.message}</p>
+
+                      {req.status === "pendiente" ? (
+                        <div className="pt-2 flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleRespondCompanyRequest(req.id, "autorizada_por_operador")
+                            }
+                            className="px-4 py-2 rounded-full bg-[#FF5F00] hover:bg-[#FF711A] text-white text-xs font-semibold"
+                          >
+                            Autorizar compartir mi contacto
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRespondCompanyRequest(req.id, "rechazada")}
+                            className="px-4 py-2 rounded-full bg-[#282F39] hover:bg-[#323B47] text-[#A7B1BE] text-xs font-semibold"
+                          >
+                            Declinar
+                          </button>
+                        </div>
+                      ) : (
+                        req.companyEmail && (
+                          <div className="p-3 rounded-2xl bg-[#14171C] text-xs text-emerald-300">
+                            Contacto corporativo habilitado: <strong>{req.companyEmail}</strong>
+                          </div>
+                        )
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="lg:col-span-5 space-y-4">
+                <h3 className="text-lg font-bold text-white">
+                  Mis postulaciones ({myApplications.length})
+                </h3>
+                {myApplications.length === 0 ? (
+                  <div className="p-8 rounded-3xl bg-[#1E232A] border border-white/[0.07] text-center space-y-2">
+                    <p className="text-xs text-[#A7B1BE]">
+                      No te has postulado a vacantes empresariales todavía.
+                    </p>
+                  </div>
+                ) : (
+                  myApplications.map((app) => (
+                    <div
+                      key={app.id}
+                      className="bg-[#1E232A] rounded-2xl border border-white/[0.07] p-4 space-y-1"
+                    >
+                      <div className="text-xs font-semibold text-[#FF5F00]">{app.companyName}</div>
+                      <div className="text-sm font-bold text-white">{app.opportunityTitle}</div>
+                      <div className="text-xs text-[#A7B1BE]">
+                        {app.city} &bull; Estado: <strong className="text-white">{app.status}</strong>
+                      </div>
                     </div>
                   ))
                 )}

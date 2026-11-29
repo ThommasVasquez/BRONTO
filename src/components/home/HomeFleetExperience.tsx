@@ -513,10 +513,47 @@ export const HomeFleetExperience: React.FC = () => {
                 Ver programas
               </Link>
               <Link
-                href="/app?tab=cursos"
+                href="/talento"
                 className="py-3 px-4 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.08] text-sm font-semibold text-white transition-colors"
               >
-                Inscribir en App
+                Directorio de personal
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          4B. CATÁLOGO / DIRECTORIO DE PERSONAL TÉCNICO VERIFICADO
+          ===================================================================== */}
+      <section aria-label="Directorio de Talento Técnico" className="py-6">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-[28px] bg-[#1E232A] border border-white/[0.08] p-7 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div className="max-w-2xl space-y-2">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#282F39] text-[#FF5F00] text-xs font-semibold">
+                Nuevo · Catálogo de Personal Verificado
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-white">
+                ¿Necesita contratar operadores, andamieros o técnicos para su obra?
+              </h2>
+              <p className="text-sm sm:text-base text-[#9BA5B4] leading-relaxed">
+                Explore perfiles con estados de verificación diferenciados (1 a 6), experiencia en
+                máquina y constancias con firma criptográfica, o publique las vacantes de su frente.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/talento"
+                className="px-6 py-3.5 rounded-full bg-[#FF5F00] hover:bg-[#FF711A] text-white text-sm font-semibold shadow-lg shadow-[#FF5F00]/20 transition-all inline-flex items-center gap-2"
+              >
+                <span>Explorar catálogo de personal</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/talento?vista=vacantes"
+                className="px-5 py-3.5 rounded-full bg-[#282F39] hover:bg-[#323B47] border border-white/[0.08] text-white text-sm font-semibold transition-colors"
+              >
+                Publicar vacante
               </Link>
             </div>
           </div>

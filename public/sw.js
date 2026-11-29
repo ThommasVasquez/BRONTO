@@ -1,5 +1,5 @@
-// BRONTO PWA Service Worker v4.1.0 — Etapa 1 Ecosystem & Passport
-const CACHE_NAME = 'bronto-cache-v4.1.0';
+// BRONTO PWA Service Worker v4.2.0 — Directorio de Talento Verificado
+const CACHE_NAME = 'bronto-cache-v4.2.0';
 
 // Recursos críticos para caché inicial (App Shell)
 const PRECACHE_ASSETS = [
@@ -7,6 +7,7 @@ const PRECACHE_ASSETS = [
   '/app',
   '/offline',
   '/catalogo',
+  '/talento',
   '/capacitacion',
   '/pasaporte',
   '/verificar',

@@ -46,6 +46,37 @@ export default function ClientPortalPage() {
   const [loadingFleet, setLoadingFleet] = useState(false);
   const [showAddEquipment, setShowAddEquipment] = useState(false);
 
+  const [sentTalentRequests, setSentTalentRequests] = useState<
+    Array<{
+      id: string;
+      operatorName: string;
+      publicCode: string;
+      occupationalCategory: string;
+      projectOrRole: string;
+      city: string;
+      status: string;
+      authorizedEmail: string | null;
+      authorizedPhone: string | null;
+    }>
+  >([]);
+  const [myOpportunities, setMyOpportunities] = useState<
+    Array<{
+      id: string;
+      title: string;
+      city: string;
+      status: string;
+      applicants: Array<{
+        applicationId: string;
+        operatorName: string;
+        publicCode: string;
+        yearsExperience: number;
+        practicalPassed: boolean;
+        email: string | null;
+        phone: string | null;
+      }>;
+    }>
+  >([]);
+
   // Formulario real de registro de equipo empresarial
   const [eqName, setEqName] = useState("");
   const [eqManufacturer, setEqManufacturer] = useState("");
@@ -84,8 +115,17 @@ export default function ClientPortalPage() {
   useEffect(() => {
     if (account && account.role !== "worker") {
       loadFleet();
+      authFetch("/api/talent/my-activity")
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.ok) {
+            setSentTalentRequests(d.sentRequests || []);
+            setMyOpportunities(d.myOpportunities || []);
+          }
+        })
+        .catch(() => {});
     }
-  }, [account, loadFleet]);
+  }, [account, loadFleet, authFetch]);
 
   const handleCreateEquipment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -701,6 +741,115 @@ export default function ClientPortalPage() {
               ))}
             </div>
           )}
+        </section>
+
+        {/* Gestión de Talento Técnico y Vacantes Corporativas */}
+        <section className="mt-10 bg-[#1E232A] rounded-3xl border border-white/[0.08] p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-4">
+            <div>
+              <span className="text-xs font-semibold text-[#FF5F00]">
+                Directorio de Talento Técnico Verificado
+              </span>
+              <h2 className="text-xl font-bold text-white mt-0.5">
+                Contratación de operadores, solicitudes y vacantes
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              <Link
+                href="/talento"
+                className="px-4 py-2.5 rounded-full bg-[#FF5F00] hover:bg-[#FF711A] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <span>Buscar operadores en el catálogo</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href="/talento?vista=vacantes"
+                className="px-4 py-2.5 rounded-full bg-[#282F39] hover:bg-[#323B47] text-white text-xs font-semibold"
+              >
+                Publicar vacante
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold text-white">
+                Solicitudes de contacto enviadas ({sentTalentRequests.length})
+              </h3>
+              {sentTalentRequests.length === 0 ? (
+                <p className="text-xs text-[#8E99A6] p-4 rounded-2xl bg-[#14171C]">
+                  Aún no has enviado solicitudes de contratación a operadores del directorio.
+                </p>
+              ) : (
+                sentTalentRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    className="p-4 rounded-2xl bg-[#14171C] border border-white/[0.06] space-y-1.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <strong className="text-white text-sm">{req.operatorName}</strong>
+                      <span className="font-mono text-[#FF5F00]">{req.publicCode}</span>
+                    </div>
+                    <p className="text-[#A7B1BE]">
+                      Cargo: {req.projectOrRole} ({req.city}) &bull; Estado:{" "}
+                      <strong className="text-white">{req.status.replace(/_/g, " ")}</strong>
+                    </p>
+                    {req.authorizedEmail || req.authorizedPhone ? (
+                      <div className="pt-1 text-emerald-300 font-medium">
+                        Contacto autorizado: {req.authorizedEmail}{" "}
+                        {req.authorizedPhone ? `• ${req.authorizedPhone}` : ""}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-[#6C7785]">
+                        Pendiente de autorización Ley 1581 por el trabajador.
+                      </p>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold text-white">
+                Mis vacantes y postulantes ({myOpportunities.length})
+              </h3>
+              {myOpportunities.length === 0 ? (
+                <p className="text-xs text-[#8E99A6] p-4 rounded-2xl bg-[#14171C]">
+                  No tienes vacantes corporativas publicadas actualmente.
+                </p>
+              ) : (
+                myOpportunities.map((opp) => (
+                  <div
+                    key={opp.id}
+                    className="p-4 rounded-2xl bg-[#14171C] border border-white/[0.06] space-y-2 text-xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <strong className="text-white text-sm">{opp.title}</strong>
+                      <span className="text-[#A7B1BE]">{opp.applicants.length} postulantes</span>
+                    </div>
+                    {opp.applicants.map((app) => (
+                      <div
+                        key={app.applicationId}
+                        className="p-2.5 rounded-xl bg-[#1E232A] flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <div>
+                          <strong className="text-white">{app.operatorName}</strong>{" "}
+                          <span className="font-mono text-[#FF5F00]">({app.publicCode})</span>
+                          <span className="block text-[#A7B1BE]">
+                            {app.yearsExperience} años exp.{" "}
+                            {app.practicalPassed ? "• Práctica aprobada" : ""}
+                          </span>
+                        </div>
+                        <div className="text-right text-emerald-300 font-mono">
+                          {app.phone || app.email || "Contacto autorizado"}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </section>
 
         {/* Asistencia Directa */}

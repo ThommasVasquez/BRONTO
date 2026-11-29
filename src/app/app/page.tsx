@@ -802,6 +802,14 @@ export default function BrontoAppPage() {
                     <span className="truncate">Verificar código</span>
                   </Link>
                 </div>
+
+                <Link
+                  href="/talento"
+                  className="w-full py-2.5 px-3.5 rounded-2xl bg-[#14171C] active:bg-[#282F3A] border border-white/[0.08] text-white text-xs font-semibold flex items-center justify-between"
+                >
+                  <span className="truncate">Catálogo de personal y vacantes</span>
+                  <ChevronRight className="w-4 h-4 text-[#FF5F00] shrink-0" />
+                </Link>
               </div>
 
               {!isStandalone && (

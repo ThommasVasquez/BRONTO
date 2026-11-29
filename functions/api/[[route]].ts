@@ -20,6 +20,15 @@ import {
   handleCreateCompanyFleet,
   handleGetCompanyFleet,
 } from "../../edge/handlers/companyFleet";
+import {
+  handleApplyToOpportunity,
+  handleCreateContactRequest,
+  handleCreateJobOpportunity,
+  handleGetJobOpportunities,
+  handleGetMyTalentActivity,
+  handleRespondContactRequest,
+  handleSearchTalentDirectory,
+} from "../../edge/handlers/talentDirectory";
 
 interface PagesContext {
   request: Request;
@@ -112,6 +121,29 @@ export const onRequest = async (context: PagesContext): Promise<Response> => {
     }
     if (path === "/api/company/fleet" && method === "POST") {
       return await handleCreateCompanyFleet(request, env);
+    }
+
+    // Verified Technical Talent Directory & Job Opportunities
+    if (path === "/api/talent" && method === "GET") {
+      return await handleSearchTalentDirectory(request, env);
+    }
+    if (path === "/api/talent/opportunities" && method === "GET") {
+      return await handleGetJobOpportunities(request, env);
+    }
+    if (path === "/api/talent/opportunities" && method === "POST") {
+      return await handleCreateJobOpportunity(request, env);
+    }
+    if (path === "/api/talent/apply" && method === "POST") {
+      return await handleApplyToOpportunity(request, env);
+    }
+    if (path === "/api/talent/contact-request" && method === "POST") {
+      return await handleCreateContactRequest(request, env);
+    }
+    if (path === "/api/talent/contact-request" && method === "PATCH") {
+      return await handleRespondContactRequest(request, env);
+    }
+    if (path === "/api/talent/my-activity" && method === "GET") {
+      return await handleGetMyTalentActivity(request, env);
     }
 
     return errorResponse(`Ruta API no encontrada: ${method} ${path}`, 404, "NOT_FOUND");

@@ -26,10 +26,10 @@ export const Header: React.FC = () => {
   const navLinks = [
     { label: "Inicio", href: "/" },
     { label: "Catálogo", href: "/catalogo" },
-    { label: "Servicios", href: "/servicios" },
+    { label: "Talento", href: "/talento" },
     { label: "Academia", href: "/capacitacion" },
     { label: "Verificar", href: "/verificar" },
-    { label: "Contacto", href: "/contacto" },
+    { label: "Servicios", href: "/servicios" },
   ];
 
   const profileHref =

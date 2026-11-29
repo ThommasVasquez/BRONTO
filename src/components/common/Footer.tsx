@@ -42,8 +42,16 @@ export const Footer: React.FC = () => {
               ))}
               <li>
                 <Link
-                  href="/capacitacion"
+                  href="/talento"
                   className="text-[#FF5F00] font-medium hover:underline"
+                >
+                  Directorio de Talento Técnico
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/capacitacion"
+                  className="hover:text-white transition-colors"
                 >
                   Escuela de Operadores
                 </Link>
