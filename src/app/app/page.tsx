@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { catalogProducts, catalogCategories } from "@/data/catalogData";
 import { coursesData, CourseItem } from "@/data/coursesData";
@@ -11,11 +10,13 @@ import { useQuoteBasket } from "@/components/quote/QuoteBasketProvider";
 import { useClientAuth } from "@/components/auth/ClientAuthProvider";
 import { formatCOP, computeQuoteSummary, calculateItemTotal } from "@/lib/pricing";
 import { Product } from "@/types/catalog";
+import { PwaTalentTab } from "@/components/pwa/PwaTalentTab";
+import { PwaPassportAndAccountTab } from "@/components/pwa/PwaPassportAndAccountTab";
+import { PwaVerifySheet } from "@/components/pwa/PwaVerifySheet";
 import {
   HardHat,
   GraduationCap,
   ShoppingBag,
-  Phone,
   Search,
   MessageCircle,
   Download,
@@ -28,12 +29,11 @@ import {
   X,
   Share2,
   Smartphone,
-  ExternalLink,
   Truck,
   ChevronDown,
-  ChevronRight,
   QrCode,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -41,17 +41,17 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-type AppTab = "renta" | "cursos" | "pedido" | "cuenta";
+type AppTab = "renta" | "talento" | "cursos" | "pedido" | "cuenta";
 
 const DELIVERY_ZONES = [
   { id: "Bogotá D.C.", label: "Bogotá D.C.", eta: "Entrega mismo día" },
   { id: "Cota / Siberia", label: "Calle 80 · Siberia · Cota", eta: "Salida en < 2h" },
-  { id: "Chía / Cajicá", label: "Sabana Norte (Chía · Cajicá)", eta: "2 a 4 horas" },
-  { id: "Funza / Mosquera / Madrid", label: "Occidente (Funza · Mosquera)", eta: "2 a 4 horas" },
-  { id: "Soacha", label: "Bogotá Sur y Soacha", eta: "Mismo día" },
+  { id: "Chía / Cajicá", label: "Chía · Cajicá · Zipaquirá", eta: "Ruta Sabana Norte" },
+  { id: "Funza / Mosquera", label: "Funza · Mosquera · Madrid", eta: "Corredor Occidente" },
+  { id: "Soacha", label: "Soacha · Autopista Sur", eta: "Ruta Sur Industrial" },
 ];
 
-export default function BrontoAppPage() {
+export default function BrontoMobileAppPage() {
   const [activeTab, setActiveTab] = useState<AppTab>("renta");
   const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -65,6 +65,8 @@ export default function BrontoAppPage() {
   const [sheetDuration, setSheetDuration] = useState("1 mes");
   const [selectedCourseSheet, setSelectedCourseSheet] = useState<CourseItem | null>(null);
   const [showInstallSheet, setShowInstallSheet] = useState(false);
+  const [verifySheetCode, setVerifySheetCode] = useState<string | null>(null);
+  const [enrollingCourseId, setEnrollingCourseId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [courseForm, setCourseForm] = useState({
@@ -87,7 +89,7 @@ export default function BrontoAppPage() {
     clearBasket,
     totalCount,
   } = useQuoteBasket();
-  const { isLoggedIn, account, operatorProfile } = useClientAuth();
+  const { isLoggedIn, account, authFetch } = useClientAuth();
 
   useEffect(() => {
     setMounted(true);
@@ -95,7 +97,7 @@ export default function BrontoAppPage() {
     if (typeof window !== "undefined") {
       const urlParams = new URLSearchParams(window.location.search);
       const tabParam = urlParams.get("tab") as AppTab;
-      if (tabParam && ["renta", "cursos", "pedido", "cuenta"].includes(tabParam)) {
+      if (tabParam && ["renta", "talento", "cursos", "pedido", "cuenta"].includes(tabParam)) {
         setActiveTab(tabParam);
       }
 
@@ -121,7 +123,7 @@ export default function BrontoAppPage() {
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2200);
+    setTimeout(() => setToastMessage(null), 2400);
   };
 
   const handleInstallClick = async () => {
@@ -190,6 +192,37 @@ export default function BrontoAppPage() {
     }
   };
 
+  const handleEnrollInPassportPwa = async (courseId: string) => {
+    if (!isLoggedIn) {
+      setActiveTab("cuenta");
+      showToast("Crea o ingresa a tu Pasaporte Digital");
+      return;
+    }
+    if (account?.role !== "worker") {
+      const found = coursesData.find((c) => c.id === courseId);
+      if (found) setSelectedCourseSheet(found);
+      return;
+    }
+    setEnrollingCourseId(courseId);
+    try {
+      const res = await authFetch("/api/enrollments", {
+        method: "POST",
+        body: JSON.stringify({ courseId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        showToast(
+          data.alreadyEnrolled ? "Ya está en tu Pasaporte" : "Curso vinculado a tu Pasaporte"
+        );
+        setActiveTab("cuenta");
+      } else {
+        showToast(data.error || "No se pudo vincular");
+      }
+    } finally {
+      setEnrollingCourseId(null);
+    }
+  };
+
   const handleCourseSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCourseSheet) return;
@@ -243,7 +276,7 @@ export default function BrontoAppPage() {
   return (
     <div className="fixed inset-0 w-full h-[100dvh] overflow-hidden bg-[#131518] sm:bg-[#0A0C0E] sm:flex sm:justify-center select-none">
       {/* ====================================================================
-          MODERN NATIVE MOBILE SHELL (100% edge-to-edge on all phones · 430px centered frame on desktop)
+          MODERN NATIVE MOBILE SHELL (100% edge-to-edge on phones · 430px centered frame on desktop)
           ==================================================================== */}
       <div className="relative w-full max-w-full sm:max-w-[430px] h-full bg-[#131518] sm:border-x sm:border-white/[0.08] flex flex-col min-w-0 overflow-hidden shadow-2xl">
         {/* Toast Flotante Tipo Píldora */}
@@ -269,12 +302,21 @@ export default function BrontoAppPage() {
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
+                onClick={() => setVerifySheetCode("")}
+                aria-label="Verificar código QR"
+                className="w-8 h-8 rounded-full bg-[#1E232B] active:bg-[#272D37] border border-white/[0.08] flex items-center justify-center text-[#FF5F00] shrink-0"
+              >
+                <QrCode className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setShowZoneSheet(true)}
-                className="inline-flex items-center gap-1.5 max-w-[162px] px-3 py-1.5 rounded-full bg-[#1E232B] hover:bg-[#272D37] border border-white/[0.08] text-xs font-medium text-white active:scale-[0.98] transition-all"
+                className="inline-flex items-center gap-1 max-w-[138px] px-2.5 py-1.5 rounded-full bg-[#1E232B] hover:bg-[#272D37] border border-white/[0.08] text-xs font-medium text-white active:scale-[0.98] transition-all"
               >
                 <MapPin className="w-3.5 h-3.5 text-[#FF5F00] shrink-0" />
                 <span className="truncate">{selectedCity}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#9BA5B4] shrink-0" />
+                <ChevronDown className="w-3 h-3 text-[#9BA5B4] shrink-0" />
               </button>
 
               {!isStandalone && (
@@ -282,17 +324,17 @@ export default function BrontoAppPage() {
                   type="button"
                   onClick={handleInstallClick}
                   aria-label="Instalar aplicación"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#FF5F00] active:bg-[#FF711A] text-white text-xs font-semibold shadow-md shadow-[#FF5F00]/25 shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#FF5F00] active:bg-[#FF711A] text-white text-xs font-semibold shadow-md shadow-[#FF5F00]/25 shrink-0"
                 >
                   <Download className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Instalar</span>
+                  <span>App</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Buscador moderno + Chips en Equipos / Cursos */}
-          {(activeTab === "renta" || activeTab === "cursos") && (
+          {/* Buscador moderno + Chips en Equipos / Talento / Academia */}
+          {(activeTab === "renta" || activeTab === "talento" || activeTab === "cursos") && (
             <div className="mt-3 space-y-2.5 min-w-0">
               <div className="relative w-full min-w-0">
                 <Search className="w-4 h-4 text-[#8E99A8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -303,7 +345,9 @@ export default function BrontoAppPage() {
                   placeholder={
                     activeTab === "renta"
                       ? "¿Qué equipo necesita hoy?"
-                      : "Buscar curso o máquina..."
+                      : activeTab === "talento"
+                        ? "Buscar operador, máquina o vacante..."
+                        : "Buscar curso o especialidad..."
                   }
                   className="w-full h-11 pl-10 pr-9 rounded-2xl bg-[#1E232B] border border-white/[0.07] focus:border-[#FF5F00]/60 text-[16px] leading-tight text-white placeholder-[#8E99A8] focus:outline-none transition-colors"
                 />
@@ -352,7 +396,7 @@ export default function BrontoAppPage() {
         </header>
 
         {/* ==================================================================
-            2. CONTENIDO DESLIZABLE VERTICAL
+            2. CONTENIDO DESLIZABLE VERTICAL (SIN DESBORDE HORIZONTAL)
             ================================================================== */}
         <div
           className="flex-1 w-full min-w-0 overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 py-4 space-y-3"
@@ -364,7 +408,7 @@ export default function BrontoAppPage() {
           }}
         >
           {/* ----------------------------------------------------------------
-              VISTA 1: CATÁLOGO DE EQUIPOS (TARJETAS MODERNAS EN GRIS TORMENTA)
+              VISTA 1: CATÁLOGO DE EQUIPOS
               ---------------------------------------------------------------- */}
           {activeTab === "renta" && (
             <>
@@ -416,7 +460,6 @@ export default function BrontoAppPage() {
                         }}
                         className="w-full min-w-0 rounded-2xl bg-[#1E232B] active:bg-[#252B35] border border-white/[0.07] p-3 flex items-center gap-3.5 cursor-pointer transition-colors"
                       >
-                        {/* Miniatura redondeada moderna */}
                         <div className="relative w-[96px] h-[96px] shrink-0 rounded-xl bg-[#131518] overflow-hidden">
                           <Image
                             src={primaryImg}
@@ -427,7 +470,6 @@ export default function BrontoAppPage() {
                           />
                         </div>
 
-                        {/* Contenido */}
                         <div className="flex-1 min-w-0 flex flex-col justify-between">
                           <div className="min-w-0">
                             <span className="text-[11px] text-[#9BA5B4] block truncate">
@@ -455,7 +497,6 @@ export default function BrontoAppPage() {
                               </span>
                             </div>
 
-                            {/* Stepper redondeado moderno */}
                             {qty > 0 ? (
                               <div
                                 onClick={(e) => e.stopPropagation()}
@@ -502,23 +543,38 @@ export default function BrontoAppPage() {
           )}
 
           {/* ----------------------------------------------------------------
-              VISTA 2: ESCUELA DE OPERADORES
+              VISTA 2: DIRECTORIO DE TALENTO Y VACANTES NATIVO EN APP
+              ---------------------------------------------------------------- */}
+          {activeTab === "talento" && (
+            <PwaTalentTab
+              searchQuery={searchQuery}
+              onNavigateToPassport={() => setActiveTab("cuenta")}
+              onOpenVerifyCode={(c) => setVerifySheetCode(c)}
+              showToast={showToast}
+            />
+          )}
+
+          {/* ----------------------------------------------------------------
+              VISTA 3: ACADEMIA Y PASAPORTE FORMATIVO EN APP
               ---------------------------------------------------------------- */}
           {activeTab === "cursos" && (
             <div className="space-y-3">
               <div
-                className="rounded-2xl bg-[#1E232B] border border-white/[0.08] p-4 space-y-1"
+                className="rounded-2xl bg-[#1E232B] border border-white/[0.08] p-4 space-y-1.5"
                 style={{
                   backgroundImage:
                     "radial-gradient(circle at 95% 10%, rgba(255,95,0,0.18), transparent 55%)",
                 }}
               >
-                <span className="text-xs font-semibold text-[#FF5F00]">Academia BRONTO®</span>
-                <h2 className="text-lg font-bold text-white">
-                  Certificación práctica de operadores
+                <span className="text-xs font-semibold text-[#FF5F00]">
+                  Academia y Pasaporte Digital BRONTO®
+                </span>
+                <h2 className="text-base font-bold text-white">
+                  Formación técnica con trazabilidad real
                 </h2>
                 <p className="text-xs text-[#B8C2CE] leading-relaxed">
-                  Cursos en máquina real en Patio Calle 80 o en su proyecto, homologados para interventoría y ARL.
+                  Vincula programas a tu Pasaporte para presentar examen teórico firmado, o cotiza
+                  prácticas presenciales para tu empresa.
                 </p>
               </div>
 
@@ -531,9 +587,9 @@ export default function BrontoAppPage() {
                     <span className="px-2.5 py-1 rounded-full bg-[#282F3A] text-white font-medium truncate">
                       {course.categoryLabel}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[#9BA5B4] shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[#9BA5B4] shrink-0 font-mono">
                       <Clock className="w-3.5 h-3.5 text-[#FF5F00]" />
-                      {course.duration}
+                      {course.hours}h
                     </span>
                   </div>
 
@@ -543,21 +599,31 @@ export default function BrontoAppPage() {
                     {course.summary}
                   </p>
 
-                  <div className="pt-2.5 border-t border-white/[0.06] flex items-center justify-between gap-3">
-                    <div>
-                      <span className="text-[10px] text-[#8E99A8] block">Por operador</span>
-                      <span className="text-base font-bold text-white tabular-nums">
+                  <div className="pt-2.5 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-[10px] text-[#8E99A8] block">Tarifa taller</span>
+                      <span className="text-sm font-bold text-white tabular-nums">
                         {formatCOP(course.priceCOP)}
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCourseSheet(course)}
-                      className="px-4 py-2 rounded-full bg-[#FF5F00] active:bg-[#FF711A] text-white text-xs font-semibold shadow-sm shadow-[#FF5F00]/25 shrink-0"
-                    >
-                      Inscribir
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCourseSheet(course)}
+                        className="px-3 py-2 rounded-full bg-[#282F3A] text-white text-xs font-semibold"
+                      >
+                        Empresa
+                      </button>
+                      <button
+                        type="button"
+                        disabled={enrollingCourseId === course.id}
+                        onClick={() => handleEnrollInPassportPwa(course.id)}
+                        className="px-3.5 py-2 rounded-full bg-[#FF5F00] active:bg-[#FF711A] text-white text-xs font-semibold shadow-sm shadow-[#FF5F00]/25"
+                      >
+                        {enrollingCourseId === course.id ? "..." : "En Pasaporte"}
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -565,7 +631,7 @@ export default function BrontoAppPage() {
           )}
 
           {/* ----------------------------------------------------------------
-              VISTA 3: ORDEN DE DESPACHO
+              VISTA 4: ORDEN DE DESPACHO
               ---------------------------------------------------------------- */}
           {activeTab === "pedido" && (
             <div className="space-y-3">
@@ -674,7 +740,6 @@ export default function BrontoAppPage() {
                     })}
                   </div>
 
-                  {/* Liquidación moderna */}
                   <div className="rounded-3xl bg-[#1E232B] border border-white/[0.08] p-4 space-y-3.5">
                     <div className="space-y-2">
                       <label className="flex items-center justify-between p-3 rounded-2xl bg-[#14171C] border border-white/[0.06] cursor-pointer text-xs">
@@ -757,127 +822,20 @@ export default function BrontoAppPage() {
           )}
 
           {/* ----------------------------------------------------------------
-              VISTA 4: PATIO Y SOPORTE
+              VISTA 5: PASAPORTE DIGITAL / PANEL EMPRESA / VERIFICADOR EN APP
               ---------------------------------------------------------------- */}
           {activeTab === "cuenta" && (
-            <div className="space-y-3">
-              <div className="rounded-3xl bg-[#1E232B] border border-white/[0.07] p-4 space-y-3.5">
-                <div className="flex items-center gap-3.5">
-                  <div className="relative w-14 h-14 rounded-2xl border border-white/[0.1] bg-[#16181B] shrink-0 overflow-hidden">
-                    <Image src="/icons/icon-192-v3.png" alt="BRONTO®" fill className="object-cover" />
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="text-base font-bold text-white truncate">
-                      {isLoggedIn && account ? account.fullName : "Pasaporte y Ecosistema BRONTO®"}
-                    </h2>
-                    <p className="text-xs text-[#9BA5B4] mt-0.5 truncate">
-                      {operatorProfile?.publicCode
-                        ? `Código: ${operatorProfile.publicCode}`
-                        : "Formación técnica, perfil profesional y renta"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <Link
-                    href={
-                      isLoggedIn && account && account.role !== "worker"
-                        ? "/portal-clientes"
-                        : "/pasaporte"
-                    }
-                    className="py-2.5 px-3 rounded-2xl bg-[#FF5F00] active:bg-[#FF711A] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-[#FF5F00]/20"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">
-                      {isLoggedIn && account && account.role !== "worker"
-                        ? "Panel empresa"
-                        : "Mi Pasaporte"}
-                    </span>
-                  </Link>
-                  <Link
-                    href="/verificar"
-                    className="py-2.5 px-3 rounded-2xl bg-[#282F3A] active:bg-[#323B47] text-white text-xs font-semibold flex items-center justify-center gap-1.5 border border-white/[0.08]"
-                  >
-                    <QrCode className="w-3.5 h-3.5 text-[#FF5F00] shrink-0" />
-                    <span className="truncate">Verificar código</span>
-                  </Link>
-                </div>
-
-                <Link
-                  href="/talento"
-                  className="w-full py-2.5 px-3.5 rounded-2xl bg-[#14171C] active:bg-[#282F3A] border border-white/[0.08] text-white text-xs font-semibold flex items-center justify-between"
-                >
-                  <span className="truncate">Catálogo de personal y vacantes</span>
-                  <ChevronRight className="w-4 h-4 text-[#FF5F00] shrink-0" />
-                </Link>
-              </div>
-
-              {!isStandalone && (
-                <button
-                  type="button"
-                  onClick={handleInstallClick}
-                  className="w-full p-4 rounded-2xl bg-[#FF5F00] active:bg-[#FF711A] text-white flex items-center justify-between font-semibold text-sm shadow-lg shadow-[#FF5F00]/20"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Download className="w-4 h-4 stroke-[2.5]" />
-                    <span>Agregar a pantalla de inicio</span>
-                  </span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              )}
-
-              <div className="rounded-3xl bg-[#1E232B] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden text-sm">
-                <a
-                  href={`tel:${siteConfig.contact.phoneFormatted}`}
-                  className="p-4 flex items-center justify-between active:bg-[#262C36]"
-                >
-                  <span className="flex items-center gap-3 text-white font-medium">
-                    <Phone className="w-4 h-4 text-[#FF5F00] shrink-0" />
-                    <span>Llamar a patio ({siteConfig.contact.phone})</span>
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-[#8E99A8]" />
-                </a>
-
-                <a
-                  href={`https://wa.me/${siteConfig.contact.whatsapp}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-4 flex items-center justify-between active:bg-[#262C36]"
-                >
-                  <span className="flex items-center gap-3 text-white font-medium">
-                    <MessageCircle className="w-4 h-4 text-[#FF5F00] shrink-0" />
-                    <span>Soporte directo por WhatsApp</span>
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-[#8E99A8]" />
-                </a>
-
-                <a
-                  href="https://maps.google.com/?q=Bogota+Calle+80+Siberia"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-4 flex items-center justify-between active:bg-[#262C36]"
-                >
-                  <span className="flex items-center gap-3 text-white font-medium">
-                    <MapPin className="w-4 h-4 text-[#FF5F00] shrink-0" />
-                    <span>Ubicación Calle 80 / Siberia</span>
-                  </span>
-                  <ExternalLink className="w-4 h-4 text-[#8E99A8]" />
-                </a>
-
-                <Link
-                  href="/"
-                  className="p-4 flex items-center justify-between active:bg-[#262C36] text-[#B8C2CE]"
-                >
-                  <span>Ir a la web principal</span>
-                  <ExternalLink className="w-4 h-4 text-[#8E99A8]" />
-                </Link>
-              </div>
-            </div>
+            <PwaPassportAndAccountTab
+              isStandalone={isStandalone}
+              onInstallClick={handleInstallClick}
+              onOpenVerifyCode={(c) => setVerifySheetCode(c ?? "")}
+              showToast={showToast}
+            />
           )}
         </div>
 
         {/* ==================================================================
-            3. PÍLDORA FLOTANTE DE ORDEN ACTIVA (ESTILO UBER / RAPPI)
+            3. PÍLDORA FLOTANTE DE ORDEN ACTIVA
             ================================================================== */}
         {mounted && totalCount > 0 && (activeTab === "renta" || activeTab === "cursos") && (
           <div className="absolute bottom-[74px] left-4 right-4 z-30">
@@ -900,19 +858,20 @@ export default function BrontoAppPage() {
         )}
 
         {/* ==================================================================
-            4. NATIVE GLASS BOTTOM TAB BAR
+            4. NATIVE 5-ITEM GLASS BOTTOM TAB BAR
             ================================================================== */}
         <nav
           aria-label="Navegación inferior"
-          className="shrink-0 w-full bg-[#131518]/92 backdrop-blur-2xl border-t border-white/[0.07] grid grid-cols-4 z-30 pt-1.5"
+          className="shrink-0 w-full min-w-0 bg-[#131518]/94 backdrop-blur-2xl border-t border-white/[0.07] grid grid-cols-5 z-30 pt-1.5"
           style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom, 8px))" }}
         >
           {(
             [
               { id: "renta", label: "Equipos", Icon: HardHat },
+              { id: "talento", label: "Talento", Icon: Users },
               { id: "cursos", label: "Academia", Icon: GraduationCap },
               { id: "pedido", label: "Orden", Icon: ShoppingBag, badge: mounted ? totalCount : 0 },
-              { id: "cuenta", label: "Patio", Icon: Phone },
+              { id: "cuenta", label: "Pasaporte", Icon: ShieldCheck },
             ] as { id: AppTab; label: string; Icon: React.ElementType; badge?: number }[]
           ).map(({ id, label, Icon, badge }) => {
             const active = activeTab === id;
@@ -921,27 +880,33 @@ export default function BrontoAppPage() {
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
-                className={`py-1 flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+                className={`py-1 px-0.5 min-w-0 flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-colors ${
                   active ? "text-[#FF5F00]" : "text-[#8E99A8]"
                 }`}
               >
                 <div className="relative">
                   <Icon className="w-5 h-5" />
                   {badge && badge > 0 ? (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#FF5F00] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#FF5F00] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
                       {badge}
                     </span>
                   ) : null}
                 </div>
-                <span>{label}</span>
+                <span className="truncate max-w-full">{label}</span>
               </button>
             );
           })}
         </nav>
 
-        {/* ==================================================================
-            SHEET 1: UBICACIÓN DE OBRA
-            ================================================================== */}
+        {/* SHEET: VERIFICADOR CRIPTOGRÁFICO NATIVO */}
+        {verifySheetCode !== null && (
+          <PwaVerifySheet
+            initialCode={verifySheetCode}
+            onClose={() => setVerifySheetCode(null)}
+          />
+        )}
+
+        {/* SHEET: UBICACIÓN DE OBRA */}
         {showZoneSheet && (
           <div
             onClick={() => setShowZoneSheet(false)}
@@ -1000,9 +965,7 @@ export default function BrontoAppPage() {
           </div>
         )}
 
-        {/* ==================================================================
-            SHEET 2: DETALLE DE EQUIPO
-            ================================================================== */}
+        {/* SHEET: DETALLE DE EQUIPO */}
         {selectedProductSheet && (
           <div
             onClick={() => setSelectedProductSheet(null)}
@@ -1106,9 +1069,7 @@ export default function BrontoAppPage() {
           </div>
         )}
 
-        {/* ==================================================================
-            SHEET 3: INSCRIPCIÓN DE CURSO
-            ================================================================== */}
+        {/* SHEET: COTIZACIÓN CORPORATIVA DE CURSO */}
         {selectedCourseSheet && (
           <div
             onClick={() => setSelectedCourseSheet(null)}
@@ -1120,7 +1081,9 @@ export default function BrontoAppPage() {
               style={{ paddingBottom: "max(22px, env(safe-area-inset-bottom, 22px))" }}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#FF5F00]">Academia BRONTO®</span>
+                <span className="text-xs font-semibold text-[#FF5F00]">
+                  Capacitación Corporativa BRONTO®
+                </span>
                 <button
                   type="button"
                   onClick={() => setSelectedCourseSheet(null)}
@@ -1188,9 +1151,7 @@ export default function BrontoAppPage() {
           </div>
         )}
 
-        {/* ==================================================================
-            SHEET 4: INSTALAR APP EN INICIO
-            ================================================================== */}
+        {/* SHEET: INSTALAR APP EN INICIO */}
         {showInstallSheet && (
           <div
             onClick={() => setShowInstallSheet(false)}

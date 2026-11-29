@@ -1,12 +1,12 @@
 {
   "name": "BRONTO®",
   "short_name": "BRONTO®",
-  "description": "Aplicación oficial de BRONTO®. Alquiler de maquinaria pesada, formaletas, concreto y certificaciones técnicas para operadores en Bogotá y Sabana.",
+  "description": "Aplicación oficial de BRONTO®. Renta de maquinaria, directorio de talento técnico verificado, pasaporte digital y formación industrial.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#16181B",
-  "theme_color": "#16181B",
+  "background_color": "#131518",
+  "theme_color": "#131518",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -30,14 +30,19 @@
       "description": "Inventario disponible en patio Calle 80"
     },
     {
-      "name": "Escuela de Operadores",
-      "url": "/app?tab=cursos",
-      "description": "Certificaciones técnicas y trabajo en alturas"
+      "name": "Directorio de Talento",
+      "url": "/app?tab=talento",
+      "description": "Contratar operadores verificados y publicar vacantes"
     },
     {
-      "name": "Orden de Despacho",
-      "url": "/app?tab=pedido",
-      "description": "Equipos seleccionados para cotizar"
+      "name": "Escuela Técnica",
+      "url": "/app?tab=cursos",
+      "description": "Programas de formación y evaluación teórica"
+    },
+    {
+      "name": "Mi Pasaporte Digital",
+      "url": "/app?tab=cuenta",
+      "description": "Estados de verificación, privacidad Ley 1581 y QR"
     }
   ],
   "lang": "es-CO"

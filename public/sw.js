@@ -1,5 +1,5 @@
-// BRONTO PWA Service Worker v4.2.0 — Directorio de Talento Verificado
-const CACHE_NAME = 'bronto-cache-v4.2.0';
+// BRONTO PWA Service Worker v4.3.0 — Native 5-Tab Super-App
+const CACHE_NAME = 'bronto-cache-v4.3.0';
 
 // Recursos críticos para caché inicial (App Shell)
 const PRECACHE_ASSETS = [
